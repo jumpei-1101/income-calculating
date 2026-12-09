@@ -1,0 +1,2725 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="給与管理" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>給与計算・勤務管理ツール</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-sub: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent-regular: #3b82f6;
+      --accent-ot: #f59e0b;
+      --accent-night: #8b5cf6;
+      --accent-both: #ef4444;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --radius: 14px;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .rule-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .pill strong {
+      color: var(--text);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-sub);
+      border-color: #cbd5e1;
+    }
+
+    .btn-sync {
+      gap: 7px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .sync-dot.synced { background: #16a34a; }
+    .sync-dot.syncing { background: #f59e0b; }
+    .sync-dot.error { background: #dc2626; }
+
+    /* Main Grid */
+    .container {
+      max-width: 1160px;
+      margin: 24px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 22px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .editing-badge {
+      display: none;
+      font-size: 12px;
+      background: #fef3c7;
+      color: #b45309;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    label span.sub {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    input[type="date"],
+    input[type="time"],
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.12s;
+    }
+
+    .chip:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .time-presets-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .time-presets-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .target-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .target-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .target-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    select.target-active {
+      border-color: #93c5fd;
+      background-color: #f8fbff;
+    }
+
+    .preset-edit-toggle {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .preset-edit-toggle.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .chip-removable {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding-right: 6px;
+      cursor: default;
+    }
+
+    .chip-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 3px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .chip-del-btn:hover {
+      background: #fee2e2;
+    }
+
+    .preset-add-row {
+      display: none;
+    }
+
+    .preset-add-row.open {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .preset-add-row select {
+      width: auto;
+      flex: 1;
+      min-width: 96px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .btn-small-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-small-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-small-ghost {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-small-ghost:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .preset-feedback {
+      font-size: 11px;
+      color: var(--danger);
+      margin-top: 6px;
+      display: none;
+    }
+
+    .preset-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .toggle-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Live Preview Box */
+    .preview-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 6px;
+      margin-bottom: 16px;
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .preview-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .preview-time-range {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .timeline-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 12px;
+    }
+
+    .bar-seg-reg { background: var(--accent-regular); }
+    .bar-seg-ot { background: var(--accent-ot); }
+    .bar-seg-night { background: var(--accent-night); }
+    .bar-seg-both { background: var(--accent-both); }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      border-top: 1px dashed var(--border);
+      border-bottom: 1px dashed var(--border);
+      padding: 10px 0;
+      margin-bottom: 10px;
+    }
+
+    .breakdown-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .breakdown-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-reg { background: var(--accent-regular); }
+    .dot-ot { background: var(--accent-ot); }
+    .dot-night { background: var(--accent-night); }
+    .dot-both { background: var(--accent-both); }
+
+    .breakdown-val {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preview-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .preview-total-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .preview-total-yen {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-cancel {
+      width: 100%;
+      margin-top: 8px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 9px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* Right Column: Monthly Dashboard */
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      background: var(--surface);
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .month-selector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .month-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .month-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .month-current {
+      font-size: 20px;
+      font-weight: 800;
+      min-width: 130px;
+      text-align: center;
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card.highlight {
+      background: linear-gradient(135deg, #1e40af, #2563eb);
+      color: #fff;
+      border: none;
+    }
+
+    .stat-card.highlight-net {
+      background: linear-gradient(135deg, #065f46, #059669);
+      color: #fff;
+      border: none;
+    }
+
+    .deduction-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .net-breakdown {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tax-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .tax-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .tax-amount {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .deduction-row label {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.92);
+      white-space: nowrap;
+    }
+
+    .deduction-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 3px 8px;
+      width: 148px;
+    }
+
+    .deduction-input-wrap:focus-within {
+      border-color: #fff;
+    }
+
+    #monthDeductionInput {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: right;
+      padding: 2px 0;
+      font-variant-numeric: tabular-nums;
+      box-shadow: none;
+    }
+
+    #monthDeductionInput::placeholder {
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      margin-top: 4px;
+      opacity: 0.85;
+    }
+
+    /* History Table / List */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.15s;
+    }
+
+    .history-item:hover {
+      border-color: #cbd5e1;
+    }
+
+    .history-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .date-badge {
+      min-width: 58px;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .date-badge .dow {
+      font-size: 11px;
+      display: block;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .date-badge.sat .dow { color: #2563eb; }
+    .date-badge.sun .dow { color: #dc2626; }
+
+    .shift-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .shift-main-time {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .shift-actual-time {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .shift-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .tag-ot { background: #fef3c7; color: #b45309; }
+    .tag-night { background: #ede9fe; color: #6d28d9; }
+    .tag-both { background: #fee2e2; color: #b91c1c; }
+
+    .history-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-left: auto;
+    }
+
+    .history-pay {
+      text-align: right;
+    }
+
+    .history-pay-yen {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-pay-hours {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-icon {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-icon:hover {
+      color: var(--text);
+      background: #e2e8f0;
+    }
+
+    .btn-icon.delete:hover {
+      color: var(--danger);
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 42px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Modal for Settings & Export */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 0;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Cloud Modal */
+    .cloud-status-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .cloud-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+
+    .btn-google {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+
+    .btn-google:hover {
+      background: var(--surface-sub);
+    }
+
+    .auth-divider {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 14px 0;
+      position: relative;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 36%;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .auth-divider::before { left: 0; }
+    .auth-divider::after { right: 0; }
+
+    .auth-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .auth-error {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 8px;
+      display: none;
+    }
+
+    /* Mobile Bottom Tabs & Toast */
+    .mobile-tabs {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 60;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 920px) {
+      body {
+        padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      }
+
+      .mobile-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        border-top: 1px solid var(--border);
+        padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+        gap: 8px;
+      }
+
+      .mobile-tab-btn {
+        min-height: 44px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      .mobile-tab-btn.active {
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+
+      .mobile-tab-badge {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--primary);
+        color: #fff;
+      }
+
+      .container.mobile-view-input .dashboard-pane {
+        display: none;
+      }
+
+      .container.mobile-view-dashboard .input-pane {
+        display: none;
+      }
+
+      .toast {
+        bottom: calc(74px + env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header-inner {
+        padding: 10px 14px;
+        gap: 8px;
+      }
+
+      .brand h1 {
+        font-size: 16px;
+      }
+
+      .rule-pills .pill {
+        display: none;
+      }
+
+      .container {
+        margin-top: 14px;
+        padding: 0 12px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      input[type="date"],
+      input[type="time"],
+      input[type="number"],
+      input[type="text"],
+      input[type="email"],
+      input[type="password"],
+      select {
+        font-size: 16px;
+      }
+
+      .chip {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      .target-btn {
+        min-height: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">¥</div>
+        <h1>給与計算・勤務管理</h1>
+      </div>
+      <div class="rule-pills">
+        <span class="pill">基本時給 <strong id="pillWage">1,580円</strong></span>
+        <span class="pill">更衣時間 <strong id="pillChange">前後15分</strong></span>
+        <span class="pill">8h超 <strong>×1.25</strong></span>
+        <span class="pill">22時以降 <strong>×1.25</strong></span>
+        <span class="pill">重複 <strong>×1.5</strong></span>
+        <button class="btn-outline btn-sync" id="cloudSyncBtn"><span class="sync-dot" id="syncDot"></span><span id="syncBtnText">クラウド同期</span></button>
+        <button class="btn-outline" id="openSettingsBtn">⚙️ 設定・出力</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container mobile-view-input" id="mainContainer">
+    <!-- Left Column: Input Form -->
+    <section class="card input-pane">
+      <div class="card-title">
+        <span id="formTitle">勤務データの入力</span>
+        <span class="editing-badge" id="editingBadge">編集中</span>
+      </div>
+
+      <form id="shiftForm">
+        <div class="form-group">
+          <label for="shiftDate">勤務日</label>
+          <input type="date" id="shiftDate" required />
+        </div>
+
+        <div class="form-row form-group">
+          <div>
+            <label for="startTime">出勤時刻 <span class="sub">(シフト)</span></label>
+            <select id="startTime" required></select>
+          </div>
+          <div>
+            <label for="endTime">退勤時刻 <span class="sub">(シフト)</span></label>
+            <select id="endTime" required></select>
+          </div>
+        </div>
+
+        <div class="time-presets-box">
+          <div class="time-presets-header">
+            <div class="target-switch" role="group" aria-label="ワンタップ入力先">
+              <button type="button" class="target-btn active" id="targetStartBtn" data-target="start">出勤に反映</button>
+              <button type="button" class="target-btn" id="targetEndBtn" data-target="end">退勤に反映</button>
+            </div>
+            <button type="button" class="preset-edit-toggle" id="togglePresetEditBtn">ボタン編集</button>
+          </div>
+          <div class="quick-chips" id="timePresetChips" style="margin-top: 0;"></div>
+          <div class="preset-add-row" id="presetAddRow">
+            <select id="newPresetTimeSelect" aria-label="追加する時刻"></select>
+            <button type="button" class="btn-small-primary" id="addPresetBtn">＋追加</button>
+            <button type="button" class="btn-small-ghost" id="resetPresetsBtn">初期値に戻す</button>
+          </div>
+          <div class="preset-feedback" id="presetFeedback"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="breakMinutes">休憩時間（分） <span class="sub">※通常時間から優先控除</span></label>
+          <input type="number" id="breakMinutes" value="60" min="0" max="600" step="5" required />
+          <div class="quick-chips" id="breakChips">
+            <button type="button" class="chip" data-break="0">0分</button>
+            <button type="button" class="chip" data-break="30">30分</button>
+            <button type="button" class="chip" data-break="45">45分</button>
+            <button type="button" class="chip active" data-break="60">60分</button>
+            <button type="button" class="chip" data-break="90">90分</button>
+          </div>
+        </div>
+
+        <label class="toggle-row" for="includeChange">
+          <div>
+            <div class="toggle-label">勤務前後の更衣時間を自動加算</div>
+            <div class="toggle-desc" id="changeToggleDesc">出勤15分前・退勤15分後（計30分）を労働時間に含める</div>
+          </div>
+          <input type="checkbox" id="includeChange" checked />
+        </label>
+
+        <div class="form-group">
+          <label for="memo">メモ <span class="sub">(任意)</span></label>
+          <input type="text" id="memo" placeholder="例: 早番、研修など" />
+        </div>
+
+        <!-- Live Calculation Preview -->
+        <div class="preview-box">
+          <div class="preview-header">
+            <span class="preview-title">計算プレビュー</span>
+            <span class="preview-time-range" id="previewActualRange">12:45 〜 22:15 (実働 8h 30m)</span>
+          </div>
+
+          <div class="timeline-bar" id="timelineBar">
+            <div class="bar-seg-reg" style="width: 100%"></div>
+          </div>
+
+          <div class="breakdown-list">
+            <div class="breakdown-item">
+              <span class="breakdown-label"><span class="dot dot-reg"></span>通常 (×1.0)</span>
+              <span class="breakdown-val" id="prevReg">8h 00m / ¥12,640</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label"><span class="dot dot-ot"></span>残業 8h超 (×1.25)</span>
+              <span class="breakdown-val" id="prevOt">0h 15m / ¥494</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label"><span class="dot dot-night"></span>深夜 22時〜 (×1.25)</span>
+              <span class="breakdown-val" id="prevNight">0h 00m / ¥0</span>
+            </div>
+            <div class="breakdown-item">
+              <span class="breakdown-label"><span class="dot dot-both"></span>残業＋深夜 (×1.5)</span>
+              <span class="breakdown-val" id="prevBoth">0h 15m / ¥593</span>
+            </div>
+          </div>
+
+          <div class="preview-total">
+            <span class="preview-total-label">この日の給与合計</span>
+            <span class="preview-total-yen" id="prevTotalYen">¥13,726</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">＋ この勤務を保存する</button>
+        <button type="button" class="btn-cancel" id="cancelEditBtn">編集をキャンセル</button>
+      </form>
+    </section>
+
+    <!-- Right Column: Monthly Summary & History -->
+    <section class="dashboard-pane">
+      <div class="month-nav">
+        <div class="month-selector">
+          <button class="month-btn" id="prevMonthBtn" title="前月">◀</button>
+          <div class="month-current" id="currentMonthLabel">2026年11月</div>
+          <button class="month-btn" id="nextMonthBtn" title="翌月">▶</button>
+        </div>
+        <button class="btn-outline" id="thisMonthBtn">今月へ戻る</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-card highlight">
+          <div class="stat-label">月間合計給与（総支給）</div>
+          <div class="stat-value" id="monthTotalPay">¥0</div>
+          <div class="stat-sub" id="monthPaySub">通常 ¥0 / 割増 ¥0</div>
+        </div>
+        <div class="stat-card highlight-net">
+          <div class="stat-label">控除後合計（手取り）</div>
+          <div class="stat-value" id="monthNetPay">¥0</div>
+          <div class="net-breakdown">
+            <div class="tax-row">
+              <span>所得税 <span class="tax-badge" id="monthTaxBadge">乙欄・3.063%</span></span>
+              <span class="tax-amount" id="monthIncomeTax">¥0</span>
+            </div>
+            <div class="deduction-row">
+              <label for="monthDeductionInput">その他控除 <span style="opacity:0.8; font-weight:400;">(社保等)</span></label>
+              <div class="deduction-input-wrap">
+                <span>¥</span>
+                <input type="number" id="monthDeductionInput" min="0" step="1" placeholder="0" inputmode="numeric" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">総実働時間</div>
+          <div class="stat-value" id="monthTotalHours">0h 00m</div>
+          <div class="stat-sub" id="monthDaysCount">出勤日数: 0日</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">割増時間内訳</div>
+          <div class="stat-value" id="monthPremiumHours">0h 00m</div>
+          <div class="stat-sub" id="monthPremiumSub">8h超 0h00m / 深夜 0h00m</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>勤務履歴一覧</span>
+          <span style="font-size: 12px; color: var(--text-muted); font-weight: 500;" id="historySubCount">0件</span>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-tabs" aria-label="画面切り替え">
+    <button type="button" class="mobile-tab-btn active" id="tabInputBtn" data-tab="input">📝 勤務入力</button>
+    <button type="button" class="mobile-tab-btn" id="tabDashboardBtn" data-tab="dashboard">
+      📊 月間・履歴 <span class="mobile-tab-badge" id="mobileTabCount">0</span>
+    </button>
+  </nav>
+  <div class="toast" id="toast"></div>
+
+  <!-- Cloud Sync Modal -->
+  <div class="modal-backdrop" id="cloudModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>☁️ クラウド同期（複数端末対応）</h2>
+        <button class="btn-outline" id="closeCloudBtn">閉じる</button>
+      </div>
+
+      <div class="cloud-status-box">
+        <div>状態: <strong id="cloudStatusText">ローカル保存モード</strong></div>
+        <div id="cloudFileNotice" class="cloud-note" style="display:none; color:#b45309; margin-top:6px; margin-bottom:0;">
+          ※ `file://` で直接開いているためクラウド同期は無効です。GitHub Pages などの HTTPS URL から開くと利用できます。
+        </div>
+      </div>
+
+      <div id="cloudUnconfiguredView" style="display:none;">
+        <p class="cloud-note">
+          スマホ・PC間でデータを自動同期するには、<strong>firebase-config.js</strong> に Firebase プロジェクトの設定値を入力してください（無料プランで利用可能）。
+        </p>
+        <p class="cloud-note" style="margin-bottom:0;">
+          詳しい設定・公開手順は同封の <strong>SETUP_CLOUD.md</strong> を参照してください。設定前でもこの端末のブラウザ（localStorage）にデータは保存されます。
+        </p>
+      </div>
+
+      <div id="cloudLoggedOutView" style="display:none;">
+        <p class="cloud-note">ログインすると、同じアカウントで開いたスマホ・PC間で勤務データ・設定・控除が自動同期されます。</p>
+        <button type="button" class="btn-google" id="googleLoginBtn">🔐 Googleでログイン</button>
+        <div class="auth-divider">またはメールでログイン</div>
+        <div class="form-group">
+          <label for="authEmail">メールアドレス</label>
+          <input type="email" id="authEmail" placeholder="example@mail.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">パスワード <span class="sub">(6文字以上)</span></label>
+          <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <div class="auth-actions">
+          <button type="button" class="btn-primary" id="emailLoginBtn" style="padding:10px; font-size:13px;">ログイン</button>
+          <button type="button" class="btn-outline" id="emailSignupBtn" style="justify-content:center;">新規登録</button>
+        </div>
+        <div class="auth-error" id="authError"></div>
+      </div>
+
+      <div id="cloudLoggedInView" style="display:none;">
+        <p class="cloud-note">ログイン中: <strong id="cloudUserEmail"></strong></p>
+        <p class="cloud-note">変更内容は自動でクラウド（Firestore）に同期されます。</p>
+        <div class="btn-group">
+          <button type="button" class="btn-outline" id="pushLocalToCloudBtn">⬆️ この端末のデータをクラウドへ送信</button>
+          <button type="button" class="btn-outline" id="logoutBtn" style="color: var(--danger);">ログアウト</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Data Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ 設定・データ管理</h2>
+        <button class="btn-outline" id="closeSettingsBtn">閉じる</button>
+      </div>
+
+      <div class="form-row form-group">
+        <div>
+          <label for="settingWage">基本時給（円）</label>
+          <input type="number" id="settingWage" value="1580" min="1" />
+        </div>
+        <div>
+          <label for="settingRounding">1円未満の端数処理</label>
+          <select id="settingRounding">
+            <option value="round">四捨五入（標準）</option>
+            <option value="floor">切り捨て</option>
+            <option value="ceil">切り上げ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row form-group">
+        <div>
+          <label for="settingPreMin">出勤前の更衣時間（分）</label>
+          <input type="number" id="settingPreMin" value="15" min="0" max="120" />
+        </div>
+        <div>
+          <label for="settingPostMin">退勤後の更衣時間（分）</label>
+          <input type="number" id="settingPostMin" value="15" min="0" max="120" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="settingTaxMode">所得税の自動計算（令和8年分・月額表）</label>
+        <select id="settingTaxMode">
+          <option value="otsu">乙欄（10.5万円未満は3.063%・以上は乙欄税額表）</option>
+          <option value="kou">甲欄・扶養0人（10.5万円未満0円・以上は甲欄税額表）</option>
+          <option value="off">自動計算しない（0円）</option>
+        </select>
+        <div class="toggle-desc" style="margin-top: 4px;">※社会保険料等の「その他控除」を差し引いた金額に対して国税庁の月額表で自動算出します</div>
+      </div>
+
+      <div class="form-group">
+        <label for="settingDefaultDeduction">デフォルトのその他控除（円） <span class="sub">※月ごとの入力が優先されます</span></label>
+        <input type="number" id="settingDefaultDeduction" value="0" min="0" step="1" />
+      </div>
+
+      <button class="btn-primary" id="saveSettingsBtn">設定を保存して再計算</button>
+
+      <div class="divider"></div>
+
+      <div class="form-group">
+        <label>データの出力・バックアップ</label>
+        <div class="btn-group" style="margin-top: 8px;">
+          <button type="button" class="btn-outline" id="exportCsvBtn">📄 表示月のCSV出力</button>
+          <button type="button" class="btn-outline" id="exportJsonBtn">💾 全データ保存(JSON)</button>
+          <label class="btn-outline" style="margin: 0; cursor: pointer;">
+            📂 データ復元(JSON)
+            <input type="file" id="importJsonInput" accept=".json" style="display: none;" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./firebase-config.js"></script>
+  <script src="./tax-table-2026.js"></script>
+  <script>
+    const STORAGE_KEY_RECORDS = 'personal_payroll_records_v1';
+    const STORAGE_KEY_SETTINGS = 'personal_payroll_settings_v1';
+    const STORAGE_KEY_DEDUCTIONS = 'personal_payroll_deductions_v1';
+
+    const DEFAULT_TIME_PRESETS = [
+      '06:00', '06:30', '07:00', '10:00', '10:30',
+      '11:00', '17:00', '21:00', '21:30', '22:00'
+    ];
+
+    const defaultSettings = {
+      hourlyWage: 1580,
+      preChangeMin: 15,
+      postChangeMin: 15,
+      rounding: 'round', // 'round' | 'floor' | 'ceil'
+      taxMode: 'otsu', // 'otsu' | 'kou' | 'off'
+      defaultDeduction: 0,
+      timePresets: [...DEFAULT_TIME_PRESETS]
+    };
+
+    let settings = loadSettings();
+    let records = loadRecords();
+    let monthlyDeductions = loadDeductions();
+    let editingId = null;
+    let activeTimeTarget = 'start';
+    let isEditingPresets = false;
+    let lastMonthGrossPay = 0;
+
+    // Displayed year/month
+    const now = new Date();
+    let currentYear = now.getFullYear();
+    let currentMonth = now.getMonth() + 1; // 1-12
+
+    // Initialize default date to today
+    const shiftDateInput = document.getElementById('shiftDate');
+    shiftDateInput.value = formatDateISO(now);
+
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function normalizeTimeStr(str) {
+      if (typeof str !== 'string') return null;
+      const match = str.trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!match) return null;
+      const h = Number(match[1]);
+      const m = Number(match[2]);
+      if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatTimeDisplay(hhmm) {
+      const norm = normalizeTimeStr(hhmm);
+      if (!norm) return hhmm;
+      const [h, m] = norm.split(':');
+      return `${Number(h)}:${m}`;
+    }
+
+    function normalizePresetList(arr) {
+      const unique = new Set();
+      arr.forEach(item => {
+        const norm = normalizeTimeStr(item);
+        if (norm) unique.add(norm);
+      });
+      return Array.from(unique).sort((a, b) => a.localeCompare(b));
+    }
+
+    function normalizeTaxMode(obj) {
+      if (obj && (obj.taxMode === 'otsu' || obj.taxMode === 'kou' || obj.taxMode === 'off')) {
+        return obj.taxMode;
+      }
+      if (obj && obj.taxAutoEnabled === false) {
+        return 'off';
+      }
+      return 'otsu';
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (!raw) return { ...defaultSettings, timePresets: [...DEFAULT_TIME_PRESETS] };
+        const parsed = JSON.parse(raw);
+        const merged = { ...defaultSettings, ...parsed };
+        if (Array.isArray(parsed.timePresets)) {
+          merged.timePresets = normalizePresetList(parsed.timePresets);
+        } else {
+          merged.timePresets = [...DEFAULT_TIME_PRESETS];
+        }
+        merged.taxMode = normalizeTaxMode(parsed);
+        delete merged.taxAutoEnabled;
+        merged.defaultDeduction = Math.max(0, Math.floor(Number(merged.defaultDeduction) || 0));
+        return merged;
+      } catch {
+        return { ...defaultSettings, timePresets: [...DEFAULT_TIME_PRESETS] };
+      }
+    }
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+        if (!raw) return [];
+        return JSON.parse(raw);
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+    }
+
+    function loadDeductions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DEDUCTIONS);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveDeductions() {
+      localStorage.setItem(STORAGE_KEY_DEDUCTIONS, JSON.stringify(monthlyDeductions));
+    }
+
+    function populateQuarterHourSelect(selectEl, defaultVal) {
+      selectEl.innerHTML = '';
+      for (let totalMin = 0; totalMin < 1440; totalMin += 15) {
+        const h = String(Math.floor(totalMin / 60)).padStart(2, '0');
+        const m = String(totalMin % 60).padStart(2, '0');
+        const val = `${h}:${m}`;
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = formatTimeDisplay(val);
+        selectEl.appendChild(opt);
+      }
+      if (defaultVal) {
+        selectEl.value = defaultVal;
+      }
+    }
+
+    function setTimeSelectValue(selectEl, timeStr) {
+      selectEl.querySelectorAll('option[data-legacy="true"]').forEach(opt => opt.remove());
+      const norm = normalizeTimeStr(timeStr);
+      if (!norm) return;
+      const exists = Array.from(selectEl.options).some(opt => opt.value === norm);
+      if (!exists) {
+        const legacyOpt = document.createElement('option');
+        legacyOpt.value = norm;
+        legacyOpt.textContent = `${formatTimeDisplay(norm)}（旧データ）`;
+        legacyOpt.dataset.legacy = 'true';
+        const nextOpt = Array.from(selectEl.options).find(opt => opt.value.localeCompare(norm) > 0);
+        if (nextOpt) {
+          selectEl.insertBefore(legacyOpt, nextOpt);
+        } else {
+          selectEl.appendChild(legacyOpt);
+        }
+      }
+      selectEl.value = norm;
+    }
+
+    function cleanupUnusedLegacyOptions() {
+      ['startTime', 'endTime'].forEach(id => {
+        const sel = document.getElementById(id);
+        sel.querySelectorAll('option[data-legacy="true"]').forEach(opt => {
+          if (opt.value !== sel.value) opt.remove();
+        });
+      });
+    }
+
+    // Parse "HH:MM" into minutes from 00:00
+    function parseTimeToMin(timeStr) {
+      if (!timeStr || !timeStr.includes(':')) return 0;
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    // Format minutes from 00:00 into "HH:MM" (with 翌日 notation if >= 1440)
+    function formatMinToClock(totalMin) {
+      const normalized = ((totalMin % 1440) + 1440) % 1440;
+      const h = String(Math.floor(normalized / 60)).padStart(2, '0');
+      const m = String(normalized % 60).padStart(2, '0');
+      const prefix = totalMin >= 1440 ? '翌' : (totalMin < 0 ? '前日' : '');
+      return `${prefix}${h}:${m}`;
+    }
+
+    // Format duration in minutes to "Xh YYm"
+    function formatDuration(mins) {
+      const h = Math.floor(mins / 60);
+      const m = String(mins % 60).padStart(2, '0');
+      return `${h}h ${m}m`;
+    }
+
+    function applyRounding(val) {
+      if (settings.rounding === 'floor') return Math.floor(val);
+      if (settings.rounding === 'ceil') return Math.ceil(val);
+      return Math.round(val);
+    }
+
+    /**
+     * Core 1-minute timeline payroll calculation
+     */
+    function calculateShift({ startTime, endTime, breakMinutes, includeChange }) {
+      const rawStart = parseTimeToMin(startTime);
+      let rawEnd = parseTimeToMin(endTime);
+      if (rawEnd <= rawStart) {
+        rawEnd += 1440; // Overnight shift
+      }
+
+      const preMin = includeChange ? Number(settings.preChangeMin) : 0;
+      const postMin = includeChange ? Number(settings.postChangeMin) : 0;
+
+      const actualStart = rawStart - preMin;
+      const actualEnd = rawEnd + postMin;
+
+      const slots = [];
+      for (let m = actualStart; m < actualEnd; m++) {
+        const tod = ((m % 1440) + 1440) % 1440;
+        // Late night: 22:00 (1320) to 05:00 (300)
+        const isLateNight = (tod >= 22 * 60 || tod < 5 * 60);
+        slots.push({ minute: m, isLateNight, isBreak: false });
+      }
+
+      // Subtract break preferentially from non-late-night minutes first
+      let remBreak = Math.max(0, Math.min(Number(breakMinutes) || 0, slots.length));
+      for (const s of slots) {
+        if (remBreak <= 0) break;
+        if (!s.isLateNight) {
+          s.isBreak = true;
+          remBreak--;
+        }
+      }
+      for (const s of slots) {
+        if (remBreak <= 0) break;
+        if (!s.isBreak) {
+          s.isBreak = true;
+          remBreak--;
+        }
+      }
+
+      let workedMinutes = 0;
+      let regularMin = 0;       // x1.0
+      let overtimeOnlyMin = 0;  // x1.25 (>480m, before 22:00)
+      let lateNightOnlyMin = 0; // x1.25 (<=480m, 22:00-05:00)
+      let bothMin = 0;          // x1.5  (>480m, 22:00-05:00)
+
+      for (const s of slots) {
+        if (s.isBreak) continue;
+        workedMinutes++;
+        const isOvertime = workedMinutes > 480;
+        if (!isOvertime && !s.isLateNight) {
+          regularMin++;
+        } else if (isOvertime && !s.isLateNight) {
+          overtimeOnlyMin++;
+        } else if (!isOvertime && s.isLateNight) {
+          lateNightOnlyMin++;
+        } else {
+          bothMin++;
+        }
+      }
+
+      const wage = Number(settings.hourlyWage) || 1580;
+      const regPayExact = (regularMin / 60) * wage * 1.0;
+      const otPayExact = (overtimeOnlyMin / 60) * wage * 1.25;
+      const nightPayExact = (lateNightOnlyMin / 60) * wage * 1.25;
+      const bothPayExact = (bothMin / 60) * wage * 1.5;
+
+      const totalPay = applyRounding(regPayExact + otPayExact + nightPayExact + bothPayExact);
+
+      return {
+        actualStart,
+        actualEnd,
+        workedMinutes,
+        regularMin,
+        overtimeOnlyMin,
+        lateNightOnlyMin,
+        bothMin,
+        regPayExact,
+        otPayExact,
+        nightPayExact,
+        bothPayExact,
+        totalPay
+      };
+    }
+
+    // Update live preview in form
+    function updateLivePreview() {
+      const startTime = document.getElementById('startTime').value;
+      const endTime = document.getElementById('endTime').value;
+      const breakMinutes = Number(document.getElementById('breakMinutes').value) || 0;
+      const includeChange = document.getElementById('includeChange').checked;
+
+      const res = calculateShift({ startTime, endTime, breakMinutes, includeChange });
+
+      document.getElementById('previewActualRange').textContent =
+        `${formatMinToClock(res.actualStart)} 〜 ${formatMinToClock(res.actualEnd)} (実働 ${formatDuration(res.workedMinutes)})`;
+
+      document.getElementById('prevReg').textContent =
+        `${formatDuration(res.regularMin)} / ¥${Math.round(res.regPayExact).toLocaleString()}`;
+      document.getElementById('prevOt').textContent =
+        `${formatDuration(res.overtimeOnlyMin)} / ¥${Math.round(res.otPayExact).toLocaleString()}`;
+      document.getElementById('prevNight').textContent =
+        `${formatDuration(res.lateNightOnlyMin)} / ¥${Math.round(res.nightPayExact).toLocaleString()}`;
+      document.getElementById('prevBoth').textContent =
+        `${formatDuration(res.bothMin)} / ¥${Math.round(res.bothPayExact).toLocaleString()}`;
+
+      document.getElementById('prevTotalYen').textContent = `¥${res.totalPay.toLocaleString()}`;
+
+      // Update timeline bar
+      const bar = document.getElementById('timelineBar');
+      const total = Math.max(1, res.workedMinutes);
+      bar.innerHTML = `
+        <div class="bar-seg-reg" style="width:${(res.regularMin / total) * 100}%"></div>
+        <div class="bar-seg-ot" style="width:${(res.overtimeOnlyMin / total) * 100}%"></div>
+        <div class="bar-seg-night" style="width:${(res.lateNightOnlyMin / total) * 100}%"></div>
+        <div class="bar-seg-both" style="width:${(res.bothMin / total) * 100}%"></div>
+      `;
+
+      // Highlight matching break chip
+      document.querySelectorAll('#breakChips .chip').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.break) === breakMinutes);
+      });
+
+      if (!isEditingPresets) {
+        const activeSelect = document.getElementById(activeTimeTarget === 'start' ? 'startTime' : 'endTime');
+        document.querySelectorAll('#timePresetChips .chip[data-time]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.time === activeSelect.value);
+        });
+      }
+    }
+
+    function setActiveTimeTarget(target) {
+      activeTimeTarget = target === 'end' ? 'end' : 'start';
+      document.getElementById('targetStartBtn').classList.toggle('active', activeTimeTarget === 'start');
+      document.getElementById('targetEndBtn').classList.toggle('active', activeTimeTarget === 'end');
+      document.getElementById('startTime').classList.toggle('target-active', activeTimeTarget === 'start');
+      document.getElementById('endTime').classList.toggle('target-active', activeTimeTarget === 'end');
+      renderTimePresets();
+    }
+
+    function showPresetFeedback(msg) {
+      const el = document.getElementById('presetFeedback');
+      if (!msg) {
+        el.textContent = '';
+        el.style.display = 'none';
+      } else {
+        el.textContent = msg;
+        el.style.display = 'block';
+      }
+    }
+
+    function renderTimePresets() {
+      const container = document.getElementById('timePresetChips');
+      const editBtn = document.getElementById('togglePresetEditBtn');
+      const addRow = document.getElementById('presetAddRow');
+      const activeSelect = document.getElementById(activeTimeTarget === 'start' ? 'startTime' : 'endTime');
+
+      editBtn.textContent = isEditingPresets ? '完了' : 'ボタン編集';
+      editBtn.classList.toggle('active', isEditingPresets);
+      addRow.classList.toggle('open', isEditingPresets);
+
+      container.innerHTML = '';
+
+      if (settings.timePresets.length === 0) {
+        const emptyMsg = document.createElement('span');
+        emptyMsg.className = 'preset-empty';
+        emptyMsg.textContent = isEditingPresets
+          ? 'ボタンがありません。下の「＋追加」から登録できます。'
+          : 'ボタンがありません。「ボタン編集」から追加できます。';
+        container.appendChild(emptyMsg);
+        return;
+      }
+
+      settings.timePresets.forEach(t => {
+        if (isEditingPresets) {
+          const pill = document.createElement('span');
+          pill.className = 'chip chip-removable';
+
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = formatTimeDisplay(t);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'chip-del-btn';
+          delBtn.dataset.delTime = t;
+          delBtn.setAttribute('aria-label', `${formatTimeDisplay(t)}を削除`);
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', () => {
+            settings.timePresets = settings.timePresets.filter(item => item !== t);
+            saveSettings();
+            cloud.saveSettings(settings);
+            showPresetFeedback('');
+            renderTimePresets();
+          });
+
+          pill.appendChild(labelSpan);
+          pill.appendChild(delBtn);
+          container.appendChild(pill);
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip';
+          btn.dataset.time = t;
+          btn.textContent = formatTimeDisplay(t);
+          if (t === activeSelect.value) {
+            btn.classList.add('active');
+          }
+          btn.addEventListener('click', () => {
+            setTimeSelectValue(activeSelect, t);
+            cleanupUnusedLegacyOptions();
+            updateLivePreview();
+          });
+          container.appendChild(btn);
+        }
+      });
+    }
+
+    function formatYen(amount) {
+      return amount < 0
+        ? `-¥${Math.abs(amount).toLocaleString()}`
+        : `¥${amount.toLocaleString()}`;
+    }
+
+    function getMonthPrefix() {
+      return `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+    }
+
+    function getMonthDeduction(prefix) {
+      if (Object.prototype.hasOwnProperty.call(monthlyDeductions, prefix)) {
+        return Math.max(0, Math.floor(Number(monthlyDeductions[prefix]) || 0));
+      }
+      return Math.max(0, Math.floor(Number(settings.defaultDeduction) || 0));
+    }
+
+    function updateNetPayDisplay(grossPay, otherDeduction) {
+      const mode = normalizeTaxMode(settings);
+      const taxablePay = Math.max(
+        0,
+        Math.floor(Number(grossPay) || 0) - Math.max(0, Math.floor(Number(otherDeduction) || 0))
+      );
+      const incomeTax = typeof window.calculateIncomeTax2026 === 'function'
+        ? window.calculateIncomeTax2026(grossPay, otherDeduction, mode)
+        : 0;
+      const netPay = grossPay - incomeTax - otherDeduction;
+
+      document.getElementById('monthIncomeTax').textContent =
+        incomeTax > 0 ? `-¥${incomeTax.toLocaleString()}` : '¥0';
+
+      const badge = document.getElementById('monthTaxBadge');
+      if (mode === 'off') {
+        badge.textContent = 'OFF';
+      } else if (mode === 'kou') {
+        badge.textContent = taxablePay < 105000 ? '甲欄・10.5万未満0円' : '甲欄・扶養0人';
+      } else {
+        badge.textContent = taxablePay < 105000 ? '乙欄・3.063%' : '乙欄・税額表';
+      }
+
+      document.getElementById('monthNetPay').textContent = formatYen(netPay);
+    }
+
+    // Render header pills & settings labels
+    function renderHeaderAndSettings() {
+      document.getElementById('pillWage').textContent = `${Number(settings.hourlyWage).toLocaleString()}円`;
+      document.getElementById('pillChange').textContent =
+        `前${settings.preChangeMin}分・後${settings.postChangeMin}分`;
+      document.getElementById('changeToggleDesc').textContent =
+        `出勤${settings.preChangeMin}分前・退勤${settings.postChangeMin}分後（計${Number(settings.preChangeMin) + Number(settings.postChangeMin)}分）を労働時間に含める`;
+
+      document.getElementById('settingWage').value = settings.hourlyWage;
+      document.getElementById('settingPreMin').value = settings.preChangeMin;
+      document.getElementById('settingPostMin').value = settings.postChangeMin;
+      document.getElementById('settingRounding').value = settings.rounding;
+      document.getElementById('settingTaxMode').value = normalizeTaxMode(settings);
+      document.getElementById('settingDefaultDeduction').value = Number(settings.defaultDeduction) || 0;
+    }
+
+    // Render Monthly Dashboard and History
+    function renderMonthlyView() {
+      document.getElementById('currentMonthLabel').textContent = `${currentYear}年${currentMonth}月`;
+      const prefix = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+
+      const monthRecords = records
+        .filter(r => r.date && r.date.startsWith(prefix))
+        .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+
+      let sumTotalPay = 0;
+      let sumRegPay = 0;
+      let sumPremPay = 0;
+      let sumWorkedMin = 0;
+      let sumOtMin = 0;
+      let sumNightMin = 0;
+
+      const listEl = document.getElementById('historyList');
+      listEl.innerHTML = '';
+
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+
+      monthRecords.forEach(rec => {
+        const calc = calculateShift(rec);
+        sumTotalPay += calc.totalPay;
+        sumRegPay += applyRounding(calc.regPayExact);
+        sumPremPay += applyRounding(calc.otPayExact + calc.nightPayExact + calc.bothPayExact);
+        sumWorkedMin += calc.workedMinutes;
+        sumOtMin += calc.overtimeOnlyMin + calc.bothMin;
+        sumNightMin += calc.lateNightOnlyMin + calc.bothMin;
+
+        const [y, m, d] = rec.date.split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+        const dow = dateObj.getDay();
+        const dowClass = dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '');
+
+        const tags = [];
+        if (calc.overtimeOnlyMin > 0) {
+          tags.push(`<span class="tag tag-ot">8h超 ${formatDuration(calc.overtimeOnlyMin)}</span>`);
+        }
+        if (calc.lateNightOnlyMin > 0) {
+          tags.push(`<span class="tag tag-night">深夜 ${formatDuration(calc.lateNightOnlyMin)}</span>`);
+        }
+        if (calc.bothMin > 0) {
+          tags.push(`<span class="tag tag-both">8h超+深夜 ${formatDuration(calc.bothMin)}</span>`);
+        }
+
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.innerHTML = `
+          <div class="history-left">
+            <div class="date-badge ${dowClass}">
+              ${m}/${d}
+              <span class="dow">${dowNames[dow]}</span>
+            </div>
+            <div class="shift-info">
+              <div class="shift-main-time">
+                <span>${rec.startTime} 〜 ${rec.endTime}</span>
+                <span class="shift-actual-time">
+                  （更衣込 ${formatMinToClock(calc.actualStart)}〜${formatMinToClock(calc.actualEnd)}）
+                </span>
+              </div>
+              <div class="shift-meta">
+                <span>実働 ${formatDuration(calc.workedMinutes)}</span>
+                <span>・休憩 ${rec.breakMinutes}分</span>
+                ${tags.join('')}
+                ${rec.memo ? `<span>📝 ${escapeHtml(rec.memo)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="history-right">
+            <div class="history-pay">
+              <div class="history-pay-yen">¥${calc.totalPay.toLocaleString()}</div>
+              <div class="history-pay-hours">通常 ${formatDuration(calc.regularMin)}</div>
+            </div>
+            <div class="item-actions">
+              <button class="btn-icon" onclick="startEditRecord('${rec.id}')">編集</button>
+              <button class="btn-icon delete" onclick="deleteRecord('${rec.id}')">削除</button>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      if (monthRecords.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">この月の勤務データはまだありません。<br>左のフォームから勤務を入力して保存してください。</div>`;
+      }
+
+      lastMonthGrossPay = sumTotalPay;
+      const deduction = getMonthDeduction(prefix);
+      const deductionInput = document.getElementById('monthDeductionInput');
+      if (document.activeElement !== deductionInput) {
+        deductionInput.value = deduction;
+      }
+
+      document.getElementById('monthTotalPay').textContent = `¥${sumTotalPay.toLocaleString()}`;
+      document.getElementById('monthPaySub').textContent =
+        `通常 ¥${sumRegPay.toLocaleString()} / 割増 ¥${sumPremPay.toLocaleString()}`;
+      updateNetPayDisplay(sumTotalPay, deduction);
+      document.getElementById('monthTotalHours').textContent = formatDuration(sumWorkedMin);
+      document.getElementById('monthDaysCount').textContent = `出勤日数: ${monthRecords.length}日`;
+
+      const totalPremMin = sumOtMin + sumNightMin;
+      document.getElementById('monthPremiumHours').textContent =
+        `8h超 ${formatDuration(sumOtMin)}`;
+      document.getElementById('monthPremiumSub').textContent =
+        `22時以降(深夜) ${formatDuration(sumNightMin)}`;
+      document.getElementById('historySubCount').textContent = `${monthRecords.length}件`;
+      document.getElementById('mobileTabCount').textContent = `${monthRecords.length}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function setMobileTab(tab) {
+      const container = document.getElementById('mainContainer');
+      const isDash = tab === 'dashboard';
+      container.classList.toggle('mobile-view-input', !isDash);
+      container.classList.toggle('mobile-view-dashboard', isDash);
+      document.getElementById('tabInputBtn').classList.toggle('active', !isDash);
+      document.getElementById('tabDashboardBtn').classList.toggle('active', isDash);
+    }
+
+    document.getElementById('tabInputBtn').addEventListener('click', () => {
+      setMobileTab('input');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('tabDashboardBtn').addEventListener('click', () => {
+      setMobileTab('dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Form submit
+    document.getElementById('shiftForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const date = document.getElementById('shiftDate').value;
+      const startTime = document.getElementById('startTime').value;
+      const endTime = document.getElementById('endTime').value;
+      const breakMinutes = Number(document.getElementById('breakMinutes').value) || 0;
+      const includeChange = document.getElementById('includeChange').checked;
+      const memo = document.getElementById('memo').value.trim();
+
+      let savedRecord;
+      if (editingId) {
+        const idx = records.findIndex(r => r.id === editingId);
+        if (idx !== -1) {
+          savedRecord = { id: editingId, date, startTime, endTime, breakMinutes, includeChange, memo };
+          records[idx] = savedRecord;
+        }
+        cancelEditMode();
+      } else {
+        const id = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        savedRecord = { id, date, startTime, endTime, breakMinutes, includeChange, memo };
+        records.push(savedRecord);
+      }
+
+      saveRecords();
+      if (savedRecord) cloud.saveRecord(savedRecord);
+
+      // Switch view to the saved record's month
+      const [y, m] = date.split('-').map(Number);
+      currentYear = y;
+      currentMonth = m;
+      document.getElementById('memo').value = '';
+      cleanupUnusedLegacyOptions();
+      renderMonthlyView();
+      showToast('勤務を保存しました');
+    });
+
+    window.startEditRecord = function(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+      editingId = id;
+      document.getElementById('shiftDate').value = rec.date;
+      setTimeSelectValue(document.getElementById('startTime'), rec.startTime);
+      setTimeSelectValue(document.getElementById('endTime'), rec.endTime);
+      document.getElementById('breakMinutes').value = rec.breakMinutes;
+      document.getElementById('includeChange').checked = rec.includeChange !== false;
+      document.getElementById('memo').value = rec.memo || '';
+
+      document.getElementById('formTitle').textContent = '勤務データの編集';
+      document.getElementById('editingBadge').style.display = 'inline-block';
+      document.getElementById('submitBtn').textContent = '変更を保存する';
+      document.getElementById('cancelEditBtn').style.display = 'block';
+      setMobileTab('input');
+      renderTimePresets();
+      updateLivePreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function cancelEditMode() {
+      editingId = null;
+      document.getElementById('formTitle').textContent = '勤務データの入力';
+      document.getElementById('editingBadge').style.display = 'none';
+      document.getElementById('submitBtn').textContent = '＋ この勤務を保存する';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      document.getElementById('memo').value = '';
+      cleanupUnusedLegacyOptions();
+    }
+
+    document.getElementById('cancelEditBtn').addEventListener('click', cancelEditMode);
+
+    window.deleteRecord = function(id) {
+      if (!confirm('この勤務記録を削除しますか？')) return;
+      records = records.filter(r => r.id !== id);
+      if (editingId === id) cancelEditMode();
+      saveRecords();
+      cloud.deleteRecord(id);
+      renderMonthlyView();
+    };
+
+    // Quick break chips
+    document.querySelectorAll('#breakChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('breakMinutes').value = btn.dataset.break;
+        updateLivePreview();
+      });
+    });
+
+    // Live preview listeners
+    ['startTime', 'endTime', 'breakMinutes', 'includeChange'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLivePreview);
+      document.getElementById(id).addEventListener('change', () => {
+        if (id === 'startTime' || id === 'endTime') cleanupUnusedLegacyOptions();
+        updateLivePreview();
+      });
+    });
+
+    // One-tap time preset target & edit controls
+    document.getElementById('targetStartBtn').addEventListener('click', () => setActiveTimeTarget('start'));
+    document.getElementById('targetEndBtn').addEventListener('click', () => setActiveTimeTarget('end'));
+    ['focus', 'click'].forEach(evt => {
+      document.getElementById('startTime').addEventListener(evt, () => {
+        if (activeTimeTarget !== 'start') setActiveTimeTarget('start');
+      });
+      document.getElementById('endTime').addEventListener(evt, () => {
+        if (activeTimeTarget !== 'end') setActiveTimeTarget('end');
+      });
+    });
+
+    document.getElementById('togglePresetEditBtn').addEventListener('click', () => {
+      isEditingPresets = !isEditingPresets;
+      showPresetFeedback('');
+      renderTimePresets();
+    });
+
+    document.getElementById('addPresetBtn').addEventListener('click', () => {
+      const val = document.getElementById('newPresetTimeSelect').value;
+      if (!val) return;
+      if (settings.timePresets.includes(val)) {
+        showPresetFeedback(`「${formatTimeDisplay(val)}」はすでに登録されています`);
+        return;
+      }
+      settings.timePresets.push(val);
+      settings.timePresets.sort((a, b) => a.localeCompare(b));
+      saveSettings();
+      cloud.saveSettings(settings);
+      showPresetFeedback('');
+      renderTimePresets();
+    });
+
+    document.getElementById('resetPresetsBtn').addEventListener('click', () => {
+      settings.timePresets = [...DEFAULT_TIME_PRESETS];
+      saveSettings();
+      cloud.saveSettings(settings);
+      showPresetFeedback('');
+      renderTimePresets();
+    });
+
+    // Monthly deduction input
+    let deductionSyncTimer = null;
+    document.getElementById('monthDeductionInput').addEventListener('input', e => {
+      const prefix = getMonthPrefix();
+      const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
+      monthlyDeductions[prefix] = val;
+      saveDeductions();
+      updateNetPayDisplay(lastMonthGrossPay, val);
+      clearTimeout(deductionSyncTimer);
+      deductionSyncTimer = setTimeout(() => cloud.saveDeduction(prefix, val), 400);
+    });
+
+    document.getElementById('monthDeductionInput').addEventListener('blur', e => {
+      const prefix = getMonthPrefix();
+      const val = getMonthDeduction(prefix);
+      e.target.value = val;
+      clearTimeout(deductionSyncTimer);
+      cloud.saveDeduction(prefix, val);
+    });
+
+    // Month Navigation
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      currentMonth--;
+      if (currentMonth < 1) {
+        currentMonth = 12;
+        currentYear--;
+      }
+      renderMonthlyView();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      currentMonth++;
+      if (currentMonth > 12) {
+        currentMonth = 1;
+        currentYear++;
+      }
+      renderMonthlyView();
+    });
+
+    document.getElementById('thisMonthBtn').addEventListener('click', () => {
+      const d = new Date();
+      currentYear = d.getFullYear();
+      currentMonth = d.getMonth() + 1;
+      renderMonthlyView();
+    });
+
+    // Settings Modal
+    const modal = document.getElementById('settingsModal');
+    document.getElementById('openSettingsBtn').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', e => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      settings.hourlyWage = Number(document.getElementById('settingWage').value) || 1580;
+      settings.preChangeMin = Number(document.getElementById('settingPreMin').value) || 0;
+      settings.postChangeMin = Number(document.getElementById('settingPostMin').value) || 0;
+      settings.rounding = document.getElementById('settingRounding').value;
+      settings.taxMode = normalizeTaxMode({ taxMode: document.getElementById('settingTaxMode').value });
+      delete settings.taxAutoEnabled;
+      settings.defaultDeduction = Math.max(0, Math.floor(Number(document.getElementById('settingDefaultDeduction').value) || 0));
+      saveSettings();
+      cloud.saveSettings(settings);
+      renderHeaderAndSettings();
+      updateLivePreview();
+      renderMonthlyView();
+      modal.classList.remove('open');
+    });
+
+    // Export CSV for current month
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const prefix = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+      const monthRecords = records
+        .filter(r => r.date && r.date.startsWith(prefix))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (monthRecords.length === 0) {
+        alert('この月のデータがありません。');
+        return;
+      }
+
+      const header = ['日付', 'シフト出勤', 'シフト退勤', '更衣込開始', '更衣込終了', '休憩(分)', '実働(分)', '通常(分)', '8h超のみ(分)', '深夜のみ(分)', '8h超+深夜(分)', '日給(円)', 'メモ'];
+      const rows = monthRecords.map(r => {
+        const c = calculateShift(r);
+        return [
+          r.date,
+          r.startTime,
+          r.endTime,
+          formatMinToClock(c.actualStart),
+          formatMinToClock(c.actualEnd),
+          r.breakMinutes,
+          c.workedMinutes,
+          c.regularMin,
+          c.overtimeOnlyMin,
+          c.lateNightOnlyMin,
+          c.bothMin,
+          c.totalPay,
+          `"${(r.memo || '').replace(/"/g, '""')}"`
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `給与明細_${prefix}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Export / Import JSON backup
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const payload = { settings, records, monthlyDeductions, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `給与データバックアップ_${formatDateISO(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (Array.isArray(data.records)) {
+            records = data.records;
+            saveRecords();
+          }
+          if (data.settings) {
+            const merged = { ...defaultSettings, ...data.settings };
+            merged.timePresets = Array.isArray(data.settings.timePresets)
+              ? normalizePresetList(data.settings.timePresets)
+              : [...DEFAULT_TIME_PRESETS];
+            merged.taxMode = normalizeTaxMode(data.settings);
+            delete merged.taxAutoEnabled;
+            merged.defaultDeduction = Math.max(0, Math.floor(Number(merged.defaultDeduction) || 0));
+            settings = merged;
+            saveSettings();
+          }
+          if (data.monthlyDeductions && typeof data.monthlyDeductions === 'object' && !Array.isArray(data.monthlyDeductions)) {
+            monthlyDeductions = data.monthlyDeductions;
+            saveDeductions();
+          }
+          renderHeaderAndSettings();
+          renderTimePresets();
+          updateLivePreview();
+          renderMonthlyView();
+          cloud.syncAllLocal();
+          alert('データを復元しました。');
+          modal.classList.remove('open');
+        } catch {
+          alert('JSONファイルの読み込みに失敗しました。');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Firebase Auth & Firestore Multi-Device Sync
+    function isFirebaseConfigured() {
+      const cfg = window.FIREBASE_CONFIG;
+      return Boolean(cfg && typeof cfg.apiKey === 'string' && cfg.apiKey.trim() && typeof cfg.projectId === 'string' && cfg.projectId.trim());
+    }
+
+    function isHttpContext() {
+      return location.protocol === 'https:' || location.protocol === 'http:';
+    }
+
+    function updateSyncUi(state, text) {
+      const dot = document.getElementById('syncDot');
+      dot.className = 'sync-dot' + (state ? ' ' + state : '');
+      document.getElementById('syncBtnText').textContent = text;
+    }
+
+    function createCloudController() {
+      let currentUid = null;
+      let db = null;
+      let auth = null;
+      let fsMod = null;
+      let authMod = null;
+      let unsubs = [];
+      let migratedInitial = false;
+
+      function clearListeners() {
+        unsubs.forEach(fn => { try { fn(); } catch {} });
+        unsubs = [];
+      }
+
+      function renderCloudModalState(user) {
+        const configured = isFirebaseConfigured();
+        const httpOk = isHttpContext();
+        document.getElementById('cloudFileNotice').style.display = httpOk ? 'none' : 'block';
+        document.getElementById('cloudUnconfiguredView').style.display = (!configured || !httpOk) ? 'block' : 'none';
+        document.getElementById('cloudLoggedOutView').style.display = (configured && httpOk && !user) ? 'block' : 'none';
+        document.getElementById('cloudLoggedInView').style.display = (configured && httpOk && user) ? 'block' : 'none';
+
+        if (!httpOk) {
+          document.getElementById('cloudStatusText').textContent = 'ローカル保存モード（file://）';
+          updateSyncUi('', 'ローカル');
+        } else if (!configured) {
+          document.getElementById('cloudStatusText').textContent = 'Firebase未設定・ローカル保存モード';
+          updateSyncUi('', '同期未設定');
+        } else if (!user) {
+          document.getElementById('cloudStatusText').textContent = '未ログイン（ローカル保存中）';
+          updateSyncUi('', 'ログインして同期');
+        } else {
+          document.getElementById('cloudStatusText').textContent = navigator.onLine ? 'クラウド同期中' : 'オフライン（オンライン時に自動同期）';
+          document.getElementById('cloudUserEmail').textContent = user.email || user.uid;
+          updateSyncUi(navigator.onLine ? 'synced' : 'syncing', navigator.onLine ? '同期中' : 'オフライン');
+        }
+      }
+
+      async function syncAllLocal() {
+        if (!currentUid || !db || !fsMod) return;
+        updateSyncUi('syncing', '送信中...');
+        const { doc, setDoc } = fsMod;
+        await setDoc(doc(db, 'users', currentUid, 'meta', 'settings'), settings, { merge: true });
+        for (const rec of records) {
+          await setDoc(doc(db, 'users', currentUid, 'records', rec.id), rec);
+        }
+        for (const [monthKey, amount] of Object.entries(monthlyDeductions)) {
+          await setDoc(doc(db, 'users', currentUid, 'deductions', monthKey), { amount: Number(amount) || 0 });
+        }
+        updateSyncUi(navigator.onLine ? 'synced' : 'syncing', navigator.onLine ? '同期中' : 'オフライン');
+      }
+
+      async function saveRecord(rec) {
+        if (!currentUid || !db || !fsMod) return;
+        try {
+          await fsMod.setDoc(fsMod.doc(db, 'users', currentUid, 'records', rec.id), rec);
+        } catch (err) {
+          console.error('Firestore saveRecord error:', err);
+          updateSyncUi('error', '同期エラー');
+        }
+      }
+
+      async function deleteRecord(id) {
+        if (!currentUid || !db || !fsMod) return;
+        try {
+          await fsMod.deleteDoc(fsMod.doc(db, 'users', currentUid, 'records', id));
+        } catch (err) {
+          console.error('Firestore deleteRecord error:', err);
+          updateSyncUi('error', '同期エラー');
+        }
+      }
+
+      async function saveSettingsToCloud(newSettings) {
+        if (!currentUid || !db || !fsMod) return;
+        try {
+          await fsMod.setDoc(fsMod.doc(db, 'users', currentUid, 'meta', 'settings'), newSettings, { merge: true });
+        } catch (err) {
+          console.error('Firestore saveSettings error:', err);
+          updateSyncUi('error', '同期エラー');
+        }
+      }
+
+      async function saveDeduction(monthKey, amount) {
+        if (!currentUid || !db || !fsMod) return;
+        try {
+          await fsMod.setDoc(fsMod.doc(db, 'users', currentUid, 'deductions', monthKey), { amount: Number(amount) || 0 });
+        } catch (err) {
+          console.error('Firestore saveDeduction error:', err);
+          updateSyncUi('error', '同期エラー');
+        }
+      }
+
+      function attachFirestoreListeners(uid) {
+        clearListeners();
+        migratedInitial = false;
+        const { doc, collection, onSnapshot } = fsMod;
+
+        unsubs.push(onSnapshot(doc(db, 'users', uid, 'meta', 'settings'), snap => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const merged = { ...defaultSettings, ...data };
+          merged.timePresets = Array.isArray(data.timePresets)
+            ? normalizePresetList(data.timePresets)
+            : [...DEFAULT_TIME_PRESETS];
+          merged.defaultDeduction = Math.max(0, Math.floor(Number(merged.defaultDeduction) || 0));
+          merged.taxMode = normalizeTaxMode(data);
+          delete merged.taxAutoEnabled;
+          settings = merged;
+          saveSettings();
+          renderHeaderAndSettings();
+          renderTimePresets();
+          updateLivePreview();
+          renderMonthlyView();
+        }));
+
+        unsubs.push(onSnapshot(collection(db, 'users', uid, 'records'), async snap => {
+          if (snap.empty && !migratedInitial && records.length > 0) {
+            migratedInitial = true;
+            await syncAllLocal();
+            showToast('ローカルデータをクラウドへ移行しました');
+            return;
+          }
+          migratedInitial = true;
+          records = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveRecords();
+          renderMonthlyView();
+        }));
+
+        unsubs.push(onSnapshot(collection(db, 'users', uid, 'deductions'), snap => {
+          const nextMap = {};
+          snap.docs.forEach(d => {
+            nextMap[d.id] = Math.max(0, Math.floor(Number(d.data().amount) || 0));
+          });
+          if (Object.keys(nextMap).length > 0 || !snap.metadata.fromCache) {
+            monthlyDeductions = nextMap;
+            saveDeductions();
+            renderMonthlyView();
+          }
+        }));
+      }
+
+      async function init() {
+        renderCloudModalState(null);
+        if (!isFirebaseConfigured() || !isHttpContext()) return;
+
+        try {
+          updateSyncUi('syncing', '接続中...');
+          const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
+          const appMod = await import(base + 'firebase-app.js');
+          authMod = await import(base + 'firebase-auth.js');
+          fsMod = await import(base + 'firebase-firestore.js');
+
+          const app = appMod.initializeApp(window.FIREBASE_CONFIG);
+          auth = authMod.getAuth(app);
+          db = fsMod.getFirestore(app);
+          try {
+            await fsMod.enableIndexedDbPersistence(db);
+          } catch {}
+
+          authMod.onAuthStateChanged(auth, user => {
+            currentUid = user ? user.uid : null;
+            renderCloudModalState(user);
+            if (user) {
+              attachFirestoreListeners(user.uid);
+            } else {
+              clearListeners();
+            }
+          });
+        } catch (err) {
+          console.error('Firebase init failed:', err);
+          updateSyncUi('error', '接続エラー');
+        }
+      }
+
+      function showAuthError(err) {
+        const el = document.getElementById('authError');
+        el.textContent = err && err.message ? err.message : '認証エラーが発生しました';
+        el.style.display = 'block';
+      }
+
+      function clearAuthError() {
+        const el = document.getElementById('authError');
+        el.textContent = '';
+        el.style.display = 'none';
+      }
+
+      document.getElementById('googleLoginBtn').addEventListener('click', async () => {
+        if (!auth || !authMod) return;
+        clearAuthError();
+        const provider = new authMod.GoogleAuthProvider();
+        try {
+          await authMod.signInWithPopup(auth, provider);
+          document.getElementById('cloudModal').classList.remove('open');
+        } catch (err) {
+          if (err && err.code === 'auth/popup-blocked') {
+            await authMod.signInWithRedirect(auth, provider);
+          } else {
+            showAuthError(err);
+          }
+        }
+      });
+
+      document.getElementById('emailLoginBtn').addEventListener('click', async () => {
+        if (!auth || !authMod) return;
+        clearAuthError();
+        const email = document.getElementById('authEmail').value.trim();
+        const pass = document.getElementById('authPassword').value;
+        try {
+          await authMod.signInWithEmailAndPassword(auth, email, pass);
+          document.getElementById('cloudModal').classList.remove('open');
+        } catch (err) {
+          showAuthError(err);
+        }
+      });
+
+      document.getElementById('emailSignupBtn').addEventListener('click', async () => {
+        if (!auth || !authMod) return;
+        clearAuthError();
+        const email = document.getElementById('authEmail').value.trim();
+        const pass = document.getElementById('authPassword').value;
+        try {
+          await authMod.createUserWithEmailAndPassword(auth, email, pass);
+          document.getElementById('cloudModal').classList.remove('open');
+        } catch (err) {
+          showAuthError(err);
+        }
+      });
+
+      document.getElementById('pushLocalToCloudBtn').addEventListener('click', async () => {
+        await syncAllLocal();
+        showToast('クラウドへ送信しました');
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        if (!auth || !authMod) return;
+        await authMod.signOut(auth);
+        showToast('ログアウトしました');
+      });
+
+      window.addEventListener('online', () => {
+        if (currentUid) renderCloudModalState(auth && auth.currentUser);
+      });
+      window.addEventListener('offline', () => {
+        if (currentUid) renderCloudModalState(auth && auth.currentUser);
+      });
+
+      return {
+        init,
+        saveRecord,
+        deleteRecord,
+        saveSettings: saveSettingsToCloud,
+        saveDeduction,
+        syncAllLocal
+      };
+    }
+
+    const cloud = createCloudController();
+
+    // Cloud Modal open/close
+    const cloudModal = document.getElementById('cloudModal');
+    document.getElementById('cloudSyncBtn').addEventListener('click', () => cloudModal.classList.add('open'));
+    document.getElementById('closeCloudBtn').addEventListener('click', () => cloudModal.classList.remove('open'));
+    cloudModal.addEventListener('click', e => {
+      if (e.target === cloudModal) cloudModal.classList.remove('open');
+    });
+
+    // Register Service Worker for PWA
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.warn('ServiceWorker registration skipped:', err);
+        });
+      });
+    }
+
+    // Initial render
+    populateQuarterHourSelect(document.getElementById('startTime'), '13:00');
+    populateQuarterHourSelect(document.getElementById('endTime'), '22:00');
+    populateQuarterHourSelect(document.getElementById('newPresetTimeSelect'), '09:00');
+    setActiveTimeTarget('start');
+    renderHeaderAndSettings();
+    updateLivePreview();
+    renderMonthlyView();
+    cloud.init();
+  </script>
+</body>
+</html>

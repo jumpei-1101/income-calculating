@@ -1,0 +1,25 @@
+{
+  "name": "給与計算・勤務管理ツール",
+  "short_name": "給与管理",
+  "description": "15分刻み・ワンタップ時刻入力・所得税自動計算対応の給与計算＆勤務管理アプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#2563eb",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
