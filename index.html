@@ -165,12 +165,17 @@
       }
     }
 
+    .container > section {
+      min-width: 0;
+    }
+
     .card {
       background: var(--surface);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
       border: 1px solid var(--border);
       padding: 22px;
+      max-width: 100%;
     }
 
     .card-title {
@@ -195,12 +200,17 @@
     /* Form Controls */
     .form-group {
       margin-bottom: 14px;
+      min-width: 0;
     }
 
     .form-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
+    }
+
+    .form-row > div {
+      min-width: 0;
     }
 
     label {
@@ -221,8 +231,12 @@
     input[type="time"],
     input[type="number"],
     input[type="text"],
+    input[type="email"],
+    input[type="password"],
     select {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 9px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -231,6 +245,17 @@
       color: var(--text);
       background: var(--surface);
       transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type="date"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      -webkit-appearance: none;
+      appearance: none;
+      text-align: left;
     }
 
     input:focus,
@@ -1130,6 +1155,10 @@
     }
 
     @media (max-width: 640px) {
+      body {
+        overflow-x: hidden;
+      }
+
       .header-inner {
         padding: 10px 14px;
         gap: 8px;
@@ -1162,6 +1191,10 @@
         font-size: 16px;
       }
 
+      input[type="date"] {
+        padding: 9px 10px;
+      }
+
       .chip {
         min-height: 36px;
         padding: 6px 12px;
@@ -1187,7 +1220,7 @@
         <span class="pill">更衣時間 <strong id="pillChange">前後15分</strong></span>
         <span class="pill">8h超 <strong>×1.25</strong></span>
         <span class="pill">22時以降 <strong>×1.25</strong></span>
-        <span class="pill">重複 <strong>×1.5</strong></span>
+        <span class="pill">重複 <strong id="pillBothMult">×1.5625</strong></span>
         <button class="btn-outline btn-sync" id="cloudSyncBtn"><span class="sync-dot" id="syncDot"></span><span id="syncBtnText">クラウド同期</span></button>
         <button class="btn-outline" id="openSettingsBtn">⚙️ 設定・出力</button>
       </div>
@@ -1286,14 +1319,14 @@
               <span class="breakdown-val" id="prevNight">0h 00m / ¥0</span>
             </div>
             <div class="breakdown-item">
-              <span class="breakdown-label"><span class="dot dot-both"></span>残業＋深夜 (×1.5)</span>
-              <span class="breakdown-val" id="prevBoth">0h 15m / ¥593</span>
+              <span class="breakdown-label"><span class="dot dot-both"></span>残業＋深夜 (<span id="prevBothMultLabel">×1.5625</span>)</span>
+              <span class="breakdown-val" id="prevBoth">0h 15m / ¥617</span>
             </div>
           </div>
 
           <div class="preview-total">
             <span class="preview-total-label">この日の給与合計</span>
-            <span class="preview-total-yen" id="prevTotalYen">¥13,726</span>
+            <span class="preview-total-yen" id="prevTotalYen">¥13,751</span>
           </div>
         </div>
 
@@ -1455,6 +1488,15 @@
       </div>
 
       <div class="form-group">
+        <label for="settingBothMult">残業＋深夜（重複）の倍率 <span class="sub">※初期値 1.5625（1.25×1.25）</span></label>
+        <input type="number" id="settingBothMult" value="1.5625" min="1" max="5" step="0.0001" />
+        <div class="quick-chips" id="bothMultChips">
+          <button type="button" class="chip" data-mult="1.5">×1.5（加算）</button>
+          <button type="button" class="chip" data-mult="1.5625">×1.5625（1.25×1.25）</button>
+        </div>
+      </div>
+
+      <div class="form-group">
         <label for="settingTaxMode">所得税の自動計算（令和8年分・月額表）</label>
         <select id="settingTaxMode">
           <option value="otsu">乙欄（10.5万円未満は3.063%・以上は乙欄税額表）</option>
@@ -1504,6 +1546,7 @@
       preChangeMin: 15,
       postChangeMin: 15,
       rounding: 'round', // 'round' | 'floor' | 'ceil'
+      bothMultiplier: 1.5625,
       taxMode: 'otsu', // 'otsu' | 'kou' | 'off'
       defaultDeduction: 0,
       timePresets: [...DEFAULT_TIME_PRESETS]
@@ -1559,6 +1602,18 @@
       return Array.from(unique).sort((a, b) => a.localeCompare(b));
     }
 
+    function normalizeBothMultiplier(val) {
+      const n = Number(val);
+      if (Number.isFinite(n) && n >= 1 && n <= 5) {
+        return Number(n.toFixed(4));
+      }
+      return 1.5625;
+    }
+
+    function formatMultiplier(val) {
+      return String(normalizeBothMultiplier(val));
+    }
+
     function normalizeTaxMode(obj) {
       if (obj && (obj.taxMode === 'otsu' || obj.taxMode === 'kou' || obj.taxMode === 'off')) {
         return obj.taxMode;
@@ -1580,6 +1635,7 @@
         } else {
           merged.timePresets = [...DEFAULT_TIME_PRESETS];
         }
+        merged.bothMultiplier = normalizeBothMultiplier(parsed.bothMultiplier);
         merged.taxMode = normalizeTaxMode(parsed);
         delete merged.taxAutoEnabled;
         merged.defaultDeduction = Math.max(0, Math.floor(Number(merged.defaultDeduction) || 0));
@@ -1759,10 +1815,11 @@
       }
 
       const wage = Number(settings.hourlyWage) || 1580;
+      const bothMult = normalizeBothMultiplier(settings.bothMultiplier);
       const regPayExact = (regularMin / 60) * wage * 1.0;
       const otPayExact = (overtimeOnlyMin / 60) * wage * 1.25;
       const nightPayExact = (lateNightOnlyMin / 60) * wage * 1.25;
-      const bothPayExact = (bothMin / 60) * wage * 1.5;
+      const bothPayExact = (bothMin / 60) * wage * bothMult;
 
       const totalPay = applyRounding(regPayExact + otPayExact + nightPayExact + bothPayExact);
 
@@ -1957,11 +2014,21 @@
       document.getElementById('monthNetPay').textContent = formatYen(netPay);
     }
 
+    function syncBothMultChips(val) {
+      const target = normalizeBothMultiplier(val);
+      document.querySelectorAll('#bothMultChips .chip').forEach(btn => {
+        btn.classList.toggle('active', normalizeBothMultiplier(btn.dataset.mult) === target);
+      });
+    }
+
     // Render header pills & settings labels
     function renderHeaderAndSettings() {
+      const bothMultText = `×${formatMultiplier(settings.bothMultiplier)}`;
       document.getElementById('pillWage').textContent = `${Number(settings.hourlyWage).toLocaleString()}円`;
       document.getElementById('pillChange').textContent =
         `前${settings.preChangeMin}分・後${settings.postChangeMin}分`;
+      document.getElementById('pillBothMult').textContent = bothMultText;
+      document.getElementById('prevBothMultLabel').textContent = bothMultText;
       document.getElementById('changeToggleDesc').textContent =
         `出勤${settings.preChangeMin}分前・退勤${settings.postChangeMin}分後（計${Number(settings.preChangeMin) + Number(settings.postChangeMin)}分）を労働時間に含める`;
 
@@ -1969,6 +2036,8 @@
       document.getElementById('settingPreMin').value = settings.preChangeMin;
       document.getElementById('settingPostMin').value = settings.postChangeMin;
       document.getElementById('settingRounding').value = settings.rounding;
+      document.getElementById('settingBothMult').value = formatMultiplier(settings.bothMultiplier);
+      syncBothMultChips(settings.bothMultiplier);
       document.getElementById('settingTaxMode').value = normalizeTaxMode(settings);
       document.getElementById('settingDefaultDeduction').value = Number(settings.defaultDeduction) || 0;
     }
@@ -2310,11 +2379,24 @@
       if (e.target === modal) modal.classList.remove('open');
     });
 
+    // Both-multiplier quick chips & input sync
+    document.querySelectorAll('#bothMultChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = normalizeBothMultiplier(btn.dataset.mult);
+        document.getElementById('settingBothMult').value = String(val);
+        syncBothMultChips(val);
+      });
+    });
+    document.getElementById('settingBothMult').addEventListener('input', e => {
+      syncBothMultChips(e.target.value);
+    });
+
     document.getElementById('saveSettingsBtn').addEventListener('click', () => {
       settings.hourlyWage = Number(document.getElementById('settingWage').value) || 1580;
       settings.preChangeMin = Number(document.getElementById('settingPreMin').value) || 0;
       settings.postChangeMin = Number(document.getElementById('settingPostMin').value) || 0;
       settings.rounding = document.getElementById('settingRounding').value;
+      settings.bothMultiplier = normalizeBothMultiplier(document.getElementById('settingBothMult').value);
       settings.taxMode = normalizeTaxMode({ taxMode: document.getElementById('settingTaxMode').value });
       delete settings.taxAutoEnabled;
       settings.defaultDeduction = Math.max(0, Math.floor(Number(document.getElementById('settingDefaultDeduction').value) || 0));
@@ -2396,6 +2478,7 @@
             merged.timePresets = Array.isArray(data.settings.timePresets)
               ? normalizePresetList(data.settings.timePresets)
               : [...DEFAULT_TIME_PRESETS];
+            merged.bothMultiplier = normalizeBothMultiplier(data.settings.bothMultiplier);
             merged.taxMode = normalizeTaxMode(data.settings);
             delete merged.taxAutoEnabled;
             merged.defaultDeduction = Math.max(0, Math.floor(Number(merged.defaultDeduction) || 0));
@@ -2541,6 +2624,7 @@
             ? normalizePresetList(data.timePresets)
             : [...DEFAULT_TIME_PRESETS];
           merged.defaultDeduction = Math.max(0, Math.floor(Number(merged.defaultDeduction) || 0));
+          merged.bothMultiplier = normalizeBothMultiplier(data.bothMultiplier);
           merged.taxMode = normalizeTaxMode(data);
           delete merged.taxAutoEnabled;
           settings = merged;
