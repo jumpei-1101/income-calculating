@@ -46,6 +46,10 @@
       padding-bottom: 48px;
     }
 
+    body.modal-open {
+      overflow: hidden;
+    }
+
     /* Header */
     header {
       background: var(--surface);
@@ -885,6 +889,104 @@
     .tag-ot { background: #fef3c7; color: #b45309; }
     .tag-night { background: #ede9fe; color: #6d28d9; }
     .tag-both { background: #fee2e2; color: #b91c1c; }
+    .tag-special { background: #fce7f3; color: #be185d; }
+
+    /* Collapsible Special Rate Panel */
+    .special-rates-wrap {
+      margin-bottom: 14px;
+    }
+
+    .special-toggle-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e1;
+      background: var(--surface-sub);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+
+    .special-toggle-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .special-toggle-btn.has-override {
+      border-style: solid;
+      border-color: #f59e0b;
+      background: #fffbeb;
+      color: #b45309;
+    }
+
+    .special-badge {
+      display: none;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #fff;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    .special-toggle-btn.has-override .special-badge {
+      display: inline-block;
+    }
+
+    .special-panel {
+      display: none;
+    }
+
+    .special-panel.open {
+      display: block;
+      margin-top: 8px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+    }
+
+    .special-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .special-grid > div {
+      min-width: 0;
+    }
+
+    .special-grid label {
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+
+    .special-grid input {
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+
+    .special-summary {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
 
     .history-right {
       display: flex;
@@ -952,7 +1054,8 @@
       align-items: center;
       justify-content: center;
       z-index: 50;
-      padding: 20px;
+      padding: 16px;
+      overflow-y: auto;
     }
 
     .modal-backdrop.open {
@@ -964,7 +1067,12 @@
       border-radius: var(--radius);
       max-width: 480px;
       width: 100%;
-      padding: 24px;
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
     }
 
@@ -972,12 +1080,24 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      padding: 18px 22px 14px;
+      margin-bottom: 0;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
     .modal-header h2 {
       font-size: 17px;
       font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px 22px 22px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      flex: 1;
+      min-height: 0;
     }
 
     .divider {
@@ -1204,6 +1324,29 @@
       .target-btn {
         min-height: 34px;
       }
+
+      .modal-backdrop {
+        padding: 12px;
+      }
+
+      .modal {
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+      }
+
+      .modal-header {
+        padding: 14px 16px 12px;
+      }
+
+      .modal-body {
+        padding: 14px 16px 18px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .modal .form-row {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -1289,6 +1432,57 @@
           <input type="checkbox" id="includeChange" checked />
         </label>
 
+        <div class="special-rates-wrap">
+          <button type="button" class="special-toggle-btn" id="toggleSpecialRatesBtn" aria-expanded="false">
+            <span>✨ 特別時給・倍率の個別調整（年末年始など） <span class="special-badge" id="specialActiveBadge">設定中</span></span>
+            <span id="specialToggleArrow">▾</span>
+          </button>
+          <div class="special-panel" id="specialRatesPanel">
+            <div class="quick-chips" id="specialQuickChips" style="margin-top: 0;">
+              <button type="button" class="chip" id="presetSpecialMul30">+30%（乗算）</button>
+              <button type="button" class="chip" id="presetSpecialAdd30">+30%（加算）</button>
+              <button type="button" class="chip" id="resetSpecialRatesBtn">通常に戻す</button>
+            </div>
+
+            <div class="special-grid">
+              <div>
+                <label for="customBaseWage">この日の基本時給(円)</label>
+                <input type="number" id="customBaseWage" min="1" step="1" placeholder="通常設定" />
+              </div>
+              <div>
+                <label for="customMaxMult">倍率の上限（キャップ）</label>
+                <input type="number" id="customMaxMult" min="1" max="5" step="0.01" placeholder="上限なし" />
+              </div>
+            </div>
+
+            <div class="special-grid">
+              <div>
+                <label for="customRegMult">通常 倍率</label>
+                <input type="number" id="customRegMult" min="0.5" max="5" step="0.0001" placeholder="1" />
+              </div>
+              <div>
+                <label for="customOtMult">残業(8h超) 倍率</label>
+                <input type="number" id="customOtMult" min="0.5" max="5" step="0.0001" placeholder="1.25" />
+              </div>
+              <div>
+                <label for="customNightMult">深夜(22時〜) 倍率</label>
+                <input type="number" id="customNightMult" min="0.5" max="5" step="0.0001" placeholder="1.25" />
+              </div>
+              <div>
+                <label for="customBothMult">残業＋深夜 倍率</label>
+                <input type="number" id="customBothMult" min="0.5" max="5" step="0.0001" placeholder="1.5625" />
+              </div>
+            </div>
+
+            <div style="margin-top: 8px;">
+              <label for="customFixedBonus" style="font-size: 11px; margin-bottom: 3px;">特別手当・金額調整（±円・任意）</label>
+              <input type="number" id="customFixedBonus" step="1" placeholder="0" style="padding: 7px 9px; font-size: 13px;" />
+            </div>
+
+            <div class="special-summary" id="specialRatesSummary">通常設定で計算中</div>
+          </div>
+        </div>
+
         <div class="form-group">
           <label for="memo">メモ <span class="sub">(任意)</span></label>
           <input type="text" id="memo" placeholder="例: 早番、研修など" />
@@ -1307,20 +1501,24 @@
 
           <div class="breakdown-list">
             <div class="breakdown-item">
-              <span class="breakdown-label"><span class="dot dot-reg"></span>通常 (×1.0)</span>
+              <span class="breakdown-label"><span class="dot dot-reg"></span>通常 (<span id="prevRegMultLabel">×1</span>)</span>
               <span class="breakdown-val" id="prevReg">8h 00m / ¥12,640</span>
             </div>
             <div class="breakdown-item">
-              <span class="breakdown-label"><span class="dot dot-ot"></span>残業 8h超 (×1.25)</span>
+              <span class="breakdown-label"><span class="dot dot-ot"></span>残業 8h超 (<span id="prevOtMultLabel">×1.25</span>)</span>
               <span class="breakdown-val" id="prevOt">0h 15m / ¥494</span>
             </div>
             <div class="breakdown-item">
-              <span class="breakdown-label"><span class="dot dot-night"></span>深夜 22時〜 (×1.25)</span>
+              <span class="breakdown-label"><span class="dot dot-night"></span>深夜 22時〜 (<span id="prevNightMultLabel">×1.25</span>)</span>
               <span class="breakdown-val" id="prevNight">0h 00m / ¥0</span>
             </div>
             <div class="breakdown-item">
               <span class="breakdown-label"><span class="dot dot-both"></span>残業＋深夜 (<span id="prevBothMultLabel">×1.5625</span>)</span>
               <span class="breakdown-val" id="prevBoth">0h 15m / ¥617</span>
+            </div>
+            <div class="breakdown-item" id="prevBonusRow" style="display: none;">
+              <span class="breakdown-label"><span class="dot" style="background: #ec4899;"></span>特別手当・調整</span>
+              <span class="breakdown-val" id="prevBonus">¥0</span>
             </div>
           </div>
 
@@ -1406,48 +1604,49 @@
         <h2>☁️ クラウド同期（複数端末対応）</h2>
         <button class="btn-outline" id="closeCloudBtn">閉じる</button>
       </div>
-
-      <div class="cloud-status-box">
-        <div>状態: <strong id="cloudStatusText">ローカル保存モード</strong></div>
-        <div id="cloudFileNotice" class="cloud-note" style="display:none; color:#b45309; margin-top:6px; margin-bottom:0;">
-          ※ `file://` で直接開いているためクラウド同期は無効です。GitHub Pages などの HTTPS URL から開くと利用できます。
+      <div class="modal-body">
+        <div class="cloud-status-box">
+          <div>状態: <strong id="cloudStatusText">ローカル保存モード</strong></div>
+          <div id="cloudFileNotice" class="cloud-note" style="display:none; color:#b45309; margin-top:6px; margin-bottom:0;">
+            ※ `file://` で直接開いているためクラウド同期は無効です。GitHub Pages などの HTTPS URL から開くと利用できます。
+          </div>
         </div>
-      </div>
 
-      <div id="cloudUnconfiguredView" style="display:none;">
-        <p class="cloud-note">
-          スマホ・PC間でデータを自動同期するには、<strong>firebase-config.js</strong> に Firebase プロジェクトの設定値を入力してください（無料プランで利用可能）。
-        </p>
-        <p class="cloud-note" style="margin-bottom:0;">
-          詳しい設定・公開手順は同封の <strong>SETUP_CLOUD.md</strong> を参照してください。設定前でもこの端末のブラウザ（localStorage）にデータは保存されます。
-        </p>
-      </div>
+        <div id="cloudUnconfiguredView" style="display:none;">
+          <p class="cloud-note">
+            スマホ・PC間でデータを自動同期するには、<strong>firebase-config.js</strong> に Firebase プロジェクトの設定値を入力してください（無料プランで利用可能）。
+          </p>
+          <p class="cloud-note" style="margin-bottom:0;">
+            詳しい設定・公開手順は同封の <strong>SETUP_CLOUD.md</strong> を参照してください。設定前でもこの端末のブラウザ（localStorage）にデータは保存されます。
+          </p>
+        </div>
 
-      <div id="cloudLoggedOutView" style="display:none;">
-        <p class="cloud-note">ログインすると、同じアカウントで開いたスマホ・PC間で勤務データ・設定・控除が自動同期されます。</p>
-        <button type="button" class="btn-google" id="googleLoginBtn">🔐 Googleでログイン</button>
-        <div class="auth-divider">またはメールでログイン</div>
-        <div class="form-group">
-          <label for="authEmail">メールアドレス</label>
-          <input type="email" id="authEmail" placeholder="example@mail.com" autocomplete="email" />
+        <div id="cloudLoggedOutView" style="display:none;">
+          <p class="cloud-note">ログインすると、同じアカウントで開いたスマホ・PC間で勤務データ・設定・控除が自動同期されます。</p>
+          <button type="button" class="btn-google" id="googleLoginBtn">🔐 Googleでログイン</button>
+          <div class="auth-divider">またはメールでログイン</div>
+          <div class="form-group">
+            <label for="authEmail">メールアドレス</label>
+            <input type="email" id="authEmail" placeholder="example@mail.com" autocomplete="email" />
+          </div>
+          <div class="form-group">
+            <label for="authPassword">パスワード <span class="sub">(6文字以上)</span></label>
+            <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <div class="auth-actions">
+            <button type="button" class="btn-primary" id="emailLoginBtn" style="padding:10px; font-size:13px;">ログイン</button>
+            <button type="button" class="btn-outline" id="emailSignupBtn" style="justify-content:center;">新規登録</button>
+          </div>
+          <div class="auth-error" id="authError"></div>
         </div>
-        <div class="form-group">
-          <label for="authPassword">パスワード <span class="sub">(6文字以上)</span></label>
-          <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" />
-        </div>
-        <div class="auth-actions">
-          <button type="button" class="btn-primary" id="emailLoginBtn" style="padding:10px; font-size:13px;">ログイン</button>
-          <button type="button" class="btn-outline" id="emailSignupBtn" style="justify-content:center;">新規登録</button>
-        </div>
-        <div class="auth-error" id="authError"></div>
-      </div>
 
-      <div id="cloudLoggedInView" style="display:none;">
-        <p class="cloud-note">ログイン中: <strong id="cloudUserEmail"></strong></p>
-        <p class="cloud-note">変更内容は自動でクラウド（Firestore）に同期されます。</p>
-        <div class="btn-group">
-          <button type="button" class="btn-outline" id="pushLocalToCloudBtn">⬆️ この端末のデータをクラウドへ送信</button>
-          <button type="button" class="btn-outline" id="logoutBtn" style="color: var(--danger);">ログアウト</button>
+        <div id="cloudLoggedInView" style="display:none;">
+          <p class="cloud-note">ログイン中: <strong id="cloudUserEmail"></strong></p>
+          <p class="cloud-note">変更内容は自動でクラウド（Firestore）に同期されます。</p>
+          <div class="btn-group">
+            <button type="button" class="btn-outline" id="pushLocalToCloudBtn">⬆️ この端末のデータをクラウドへ送信</button>
+            <button type="button" class="btn-outline" id="logoutBtn" style="color: var(--danger);">ログアウト</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1460,70 +1659,71 @@
         <h2>⚙️ 設定・データ管理</h2>
         <button class="btn-outline" id="closeSettingsBtn">閉じる</button>
       </div>
-
-      <div class="form-row form-group">
-        <div>
-          <label for="settingWage">基本時給（円）</label>
-          <input type="number" id="settingWage" value="1580" min="1" />
+      <div class="modal-body">
+        <div class="form-row form-group">
+          <div>
+            <label for="settingWage">基本時給（円）</label>
+            <input type="number" id="settingWage" value="1580" min="1" />
+          </div>
+          <div>
+            <label for="settingRounding">1円未満の端数処理</label>
+            <select id="settingRounding">
+              <option value="round">四捨五入（標準）</option>
+              <option value="floor">切り捨て</option>
+              <option value="ceil">切り上げ</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label for="settingRounding">1円未満の端数処理</label>
-          <select id="settingRounding">
-            <option value="round">四捨五入（標準）</option>
-            <option value="floor">切り捨て</option>
-            <option value="ceil">切り上げ</option>
+
+        <div class="form-row form-group">
+          <div>
+            <label for="settingPreMin">出勤前の更衣時間（分）</label>
+            <input type="number" id="settingPreMin" value="15" min="0" max="120" />
+          </div>
+          <div>
+            <label for="settingPostMin">退勤後の更衣時間（分）</label>
+            <input type="number" id="settingPostMin" value="15" min="0" max="120" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="settingBothMult">残業＋深夜（重複）の倍率 <span class="sub">※初期値 1.5625（1.25×1.25）</span></label>
+          <input type="number" id="settingBothMult" value="1.5625" min="1" max="5" step="0.0001" />
+          <div class="quick-chips" id="bothMultChips">
+            <button type="button" class="chip" data-mult="1.5">×1.5（加算）</button>
+            <button type="button" class="chip" data-mult="1.5625">×1.5625（1.25×1.25）</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="settingTaxMode">所得税の自動計算（令和8年分・月額表）</label>
+          <select id="settingTaxMode">
+            <option value="otsu">乙欄（10.5万円未満は3.063%・以上は乙欄税額表）</option>
+            <option value="kou">甲欄・扶養0人（10.5万円未満0円・以上は甲欄税額表）</option>
+            <option value="off">自動計算しない（0円）</option>
           </select>
+          <div class="toggle-desc" style="margin-top: 4px;">※社会保険料等の「その他控除」を差し引いた金額に対して国税庁の月額表で自動算出します</div>
         </div>
-      </div>
 
-      <div class="form-row form-group">
-        <div>
-          <label for="settingPreMin">出勤前の更衣時間（分）</label>
-          <input type="number" id="settingPreMin" value="15" min="0" max="120" />
+        <div class="form-group">
+          <label for="settingDefaultDeduction">デフォルトのその他控除（円） <span class="sub">※月ごとの入力が優先されます</span></label>
+          <input type="number" id="settingDefaultDeduction" value="0" min="0" step="1" />
         </div>
-        <div>
-          <label for="settingPostMin">退勤後の更衣時間（分）</label>
-          <input type="number" id="settingPostMin" value="15" min="0" max="120" />
-        </div>
-      </div>
 
-      <div class="form-group">
-        <label for="settingBothMult">残業＋深夜（重複）の倍率 <span class="sub">※初期値 1.5625（1.25×1.25）</span></label>
-        <input type="number" id="settingBothMult" value="1.5625" min="1" max="5" step="0.0001" />
-        <div class="quick-chips" id="bothMultChips">
-          <button type="button" class="chip" data-mult="1.5">×1.5（加算）</button>
-          <button type="button" class="chip" data-mult="1.5625">×1.5625（1.25×1.25）</button>
-        </div>
-      </div>
+        <button class="btn-primary" id="saveSettingsBtn">設定を保存して再計算</button>
 
-      <div class="form-group">
-        <label for="settingTaxMode">所得税の自動計算（令和8年分・月額表）</label>
-        <select id="settingTaxMode">
-          <option value="otsu">乙欄（10.5万円未満は3.063%・以上は乙欄税額表）</option>
-          <option value="kou">甲欄・扶養0人（10.5万円未満0円・以上は甲欄税額表）</option>
-          <option value="off">自動計算しない（0円）</option>
-        </select>
-        <div class="toggle-desc" style="margin-top: 4px;">※社会保険料等の「その他控除」を差し引いた金額に対して国税庁の月額表で自動算出します</div>
-      </div>
+        <div class="divider"></div>
 
-      <div class="form-group">
-        <label for="settingDefaultDeduction">デフォルトのその他控除（円） <span class="sub">※月ごとの入力が優先されます</span></label>
-        <input type="number" id="settingDefaultDeduction" value="0" min="0" step="1" />
-      </div>
-
-      <button class="btn-primary" id="saveSettingsBtn">設定を保存して再計算</button>
-
-      <div class="divider"></div>
-
-      <div class="form-group">
-        <label>データの出力・バックアップ</label>
-        <div class="btn-group" style="margin-top: 8px;">
-          <button type="button" class="btn-outline" id="exportCsvBtn">📄 表示月のCSV出力</button>
-          <button type="button" class="btn-outline" id="exportJsonBtn">💾 全データ保存(JSON)</button>
-          <label class="btn-outline" style="margin: 0; cursor: pointer;">
-            📂 データ復元(JSON)
-            <input type="file" id="importJsonInput" accept=".json" style="display: none;" />
-          </label>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>データの出力・バックアップ</label>
+          <div class="btn-group" style="margin-top: 8px;">
+            <button type="button" class="btn-outline" id="exportCsvBtn">📄 表示月のCSV出力</button>
+            <button type="button" class="btn-outline" id="exportJsonBtn">💾 全データ保存(JSON)</button>
+            <label class="btn-outline" style="margin: 0; cursor: pointer;">
+              📂 データ復元(JSON)
+              <input type="file" id="importJsonInput" accept=".json" style="display: none;" />
+            </label>
+          </div>
         </div>
       </div>
     </div>
@@ -1752,10 +1952,125 @@
       return Math.round(val);
     }
 
+    function parseOptionalPositiveNum(val) {
+      if (val === null || val === undefined) return null;
+      const str = String(val).trim();
+      if (str === '') return null;
+      const n = Number(str);
+      if (Number.isFinite(n) && n > 0) return Number(n.toFixed(4));
+      return null;
+    }
+
+    function parseOptionalInt(val) {
+      if (val === null || val === undefined) return null;
+      const str = String(val).trim();
+      if (str === '') return null;
+      const n = Math.trunc(Number(str));
+      if (Number.isFinite(n) && n !== 0) return n;
+      return null;
+    }
+
+    function sanitizeCustomRates(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const out = {};
+      const baseWage = parseOptionalPositiveNum(raw.baseWage);
+      if (baseWage !== null) out.baseWage = Math.round(baseWage);
+
+      const maxMult = parseOptionalPositiveNum(raw.maxMult);
+      if (maxMult !== null && maxMult >= 1 && maxMult <= 5) out.maxMult = maxMult;
+
+      ['regMult', 'otMult', 'nightMult', 'bothMult'].forEach(key => {
+        const m = parseOptionalPositiveNum(raw[key]);
+        if (m !== null && m <= 5) out[key] = m;
+      });
+
+      const fixedBonus = parseOptionalInt(raw.fixedBonus);
+      if (fixedBonus !== null) out.fixedBonus = fixedBonus;
+
+      return Object.keys(out).length > 0 ? out : null;
+    }
+
+    function resolveShiftRates(customRates) {
+      const cr = sanitizeCustomRates(customRates);
+      const baseWage = (cr && cr.baseWage) ? cr.baseWage : (Number(settings.hourlyWage) || 1580);
+      const defaultBoth = normalizeBothMultiplier(settings.bothMultiplier);
+      let regMult = (cr && cr.regMult !== undefined) ? cr.regMult : 1.0;
+      let otMult = (cr && cr.otMult !== undefined) ? cr.otMult : 1.25;
+      let nightMult = (cr && cr.nightMult !== undefined) ? cr.nightMult : 1.25;
+      let bothMult = (cr && cr.bothMult !== undefined) ? cr.bothMult : defaultBoth;
+      const maxMult = (cr && cr.maxMult !== undefined) ? cr.maxMult : null;
+
+      if (maxMult !== null) {
+        regMult = Math.min(regMult, maxMult);
+        otMult = Math.min(otMult, maxMult);
+        nightMult = Math.min(nightMult, maxMult);
+        bothMult = Math.min(bothMult, maxMult);
+      }
+
+      const fixedBonus = (cr && cr.fixedBonus) ? cr.fixedBonus : 0;
+      return {
+        baseWage,
+        regMult,
+        otMult,
+        nightMult,
+        bothMult,
+        maxMult,
+        fixedBonus,
+        isCustom: Boolean(cr)
+      };
+    }
+
+    function collectCustomRatesFromForm() {
+      return sanitizeCustomRates({
+        baseWage: document.getElementById('customBaseWage').value,
+        maxMult: document.getElementById('customMaxMult').value,
+        regMult: document.getElementById('customRegMult').value,
+        otMult: document.getElementById('customOtMult').value,
+        nightMult: document.getElementById('customNightMult').value,
+        bothMult: document.getElementById('customBothMult').value,
+        fixedBonus: document.getElementById('customFixedBonus').value
+      });
+    }
+
+    function applyCustomRatesToForm(customRates) {
+      const cr = sanitizeCustomRates(customRates) || {};
+      document.getElementById('customBaseWage').value = cr.baseWage !== undefined ? String(cr.baseWage) : '';
+      document.getElementById('customMaxMult').value = cr.maxMult !== undefined ? String(cr.maxMult) : '';
+      document.getElementById('customRegMult').value = cr.regMult !== undefined ? String(cr.regMult) : '';
+      document.getElementById('customOtMult').value = cr.otMult !== undefined ? String(cr.otMult) : '';
+      document.getElementById('customNightMult').value = cr.nightMult !== undefined ? String(cr.nightMult) : '';
+      document.getElementById('customBothMult').value = cr.bothMult !== undefined ? String(cr.bothMult) : '';
+      document.getElementById('customFixedBonus').value = cr.fixedBonus !== undefined ? String(cr.fixedBonus) : '';
+      document.getElementById('toggleSpecialRatesBtn').classList.toggle('has-override', Object.keys(cr).length > 0);
+    }
+
+    function setSpecialPanelOpen(open) {
+      const panel = document.getElementById('specialRatesPanel');
+      const btn = document.getElementById('toggleSpecialRatesBtn');
+      const arrow = document.getElementById('specialToggleArrow');
+      panel.classList.toggle('open', Boolean(open));
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      arrow.textContent = open ? '▴' : '▾';
+    }
+
+    function formatCustomRatesCsv(customRates) {
+      const cr = sanitizeCustomRates(customRates);
+      if (!cr) return '';
+      const parts = [];
+      if (cr.baseWage !== undefined) parts.push(`基本${cr.baseWage}`);
+      if (cr.regMult !== undefined) parts.push(`通常×${cr.regMult}`);
+      if (cr.otMult !== undefined) parts.push(`残業×${cr.otMult}`);
+      if (cr.nightMult !== undefined) parts.push(`深夜×${cr.nightMult}`);
+      if (cr.bothMult !== undefined) parts.push(`重複×${cr.bothMult}`);
+      if (cr.maxMult !== undefined) parts.push(`上限×${cr.maxMult}`);
+      if (cr.fixedBonus !== undefined) parts.push(`調整${cr.fixedBonus >= 0 ? '+' : ''}${cr.fixedBonus}`);
+      return parts.join('/');
+    }
+
     /**
      * Core 1-minute timeline payroll calculation
      */
-    function calculateShift({ startTime, endTime, breakMinutes, includeChange }) {
+    function calculateShift({ startTime, endTime, breakMinutes, includeChange, customRates }) {
       const rawStart = parseTimeToMin(startTime);
       let rawEnd = parseTimeToMin(endTime);
       if (rawEnd <= rawStart) {
@@ -1814,14 +2129,13 @@
         }
       }
 
-      const wage = Number(settings.hourlyWage) || 1580;
-      const bothMult = normalizeBothMultiplier(settings.bothMultiplier);
-      const regPayExact = (regularMin / 60) * wage * 1.0;
-      const otPayExact = (overtimeOnlyMin / 60) * wage * 1.25;
-      const nightPayExact = (lateNightOnlyMin / 60) * wage * 1.25;
-      const bothPayExact = (bothMin / 60) * wage * bothMult;
+      const rates = resolveShiftRates(customRates);
+      const regPayExact = (regularMin / 60) * rates.baseWage * rates.regMult;
+      const otPayExact = (overtimeOnlyMin / 60) * rates.baseWage * rates.otMult;
+      const nightPayExact = (lateNightOnlyMin / 60) * rates.baseWage * rates.nightMult;
+      const bothPayExact = (bothMin / 60) * rates.baseWage * rates.bothMult;
 
-      const totalPay = applyRounding(regPayExact + otPayExact + nightPayExact + bothPayExact);
+      const totalPay = applyRounding(regPayExact + otPayExact + nightPayExact + bothPayExact + rates.fixedBonus);
 
       return {
         actualStart,
@@ -1835,6 +2149,7 @@
         otPayExact,
         nightPayExact,
         bothPayExact,
+        rates,
         totalPay
       };
     }
@@ -1845,11 +2160,18 @@
       const endTime = document.getElementById('endTime').value;
       const breakMinutes = Number(document.getElementById('breakMinutes').value) || 0;
       const includeChange = document.getElementById('includeChange').checked;
+      const customRates = collectCustomRatesFromForm();
 
-      const res = calculateShift({ startTime, endTime, breakMinutes, includeChange });
+      const res = calculateShift({ startTime, endTime, breakMinutes, includeChange, customRates });
+      const fmtM = m => String(Number(m.toFixed(4)));
 
       document.getElementById('previewActualRange').textContent =
         `${formatMinToClock(res.actualStart)} 〜 ${formatMinToClock(res.actualEnd)} (実働 ${formatDuration(res.workedMinutes)})`;
+
+      document.getElementById('prevRegMultLabel').textContent = `×${fmtM(res.rates.regMult)}`;
+      document.getElementById('prevOtMultLabel').textContent = `×${fmtM(res.rates.otMult)}`;
+      document.getElementById('prevNightMultLabel').textContent = `×${fmtM(res.rates.nightMult)}`;
+      document.getElementById('prevBothMultLabel').textContent = `×${fmtM(res.rates.bothMult)}`;
 
       document.getElementById('prevReg').textContent =
         `${formatDuration(res.regularMin)} / ¥${Math.round(res.regPayExact).toLocaleString()}`;
@@ -1859,6 +2181,30 @@
         `${formatDuration(res.lateNightOnlyMin)} / ¥${Math.round(res.nightPayExact).toLocaleString()}`;
       document.getElementById('prevBoth').textContent =
         `${formatDuration(res.bothMin)} / ¥${Math.round(res.bothPayExact).toLocaleString()}`;
+
+      const bonusRow = document.getElementById('prevBonusRow');
+      if (res.rates.fixedBonus !== 0) {
+        bonusRow.style.display = 'flex';
+        document.getElementById('prevBonus').textContent =
+          `${res.rates.fixedBonus > 0 ? '+' : '-'}¥${Math.abs(res.rates.fixedBonus).toLocaleString()}`;
+      } else {
+        bonusRow.style.display = 'none';
+      }
+
+      document.getElementById('toggleSpecialRatesBtn').classList.toggle('has-override', res.rates.isCustom);
+
+      const summaryEl = document.getElementById('specialRatesSummary');
+      const r = res.rates;
+      const capText = r.maxMult !== null ? ` ／ 上限 ×${fmtM(r.maxMult)}` : '';
+      const bonusText = r.fixedBonus !== 0
+        ? ` ／ 調整 ${r.fixedBonus > 0 ? '+' : '-'}¥${Math.abs(r.fixedBonus).toLocaleString()}`
+        : '';
+      summaryEl.textContent =
+        `適用時給: 基本 ${r.baseWage.toLocaleString()}円${capText}${bonusText}｜` +
+        `通常 ×${fmtM(r.regMult)} (${Math.round(r.baseWage * r.regMult).toLocaleString()}円) / ` +
+        `残業 ×${fmtM(r.otMult)} (${Math.round(r.baseWage * r.otMult).toLocaleString()}円) / ` +
+        `深夜 ×${fmtM(r.nightMult)} (${Math.round(r.baseWage * r.nightMult).toLocaleString()}円) / ` +
+        `重複 ×${fmtM(r.bothMult)} (${Math.round(r.baseWage * r.bothMult).toLocaleString()}円)`;
 
       document.getElementById('prevTotalYen').textContent = `¥${res.totalPay.toLocaleString()}`;
 
@@ -2040,6 +2386,9 @@
       syncBothMultChips(settings.bothMultiplier);
       document.getElementById('settingTaxMode').value = normalizeTaxMode(settings);
       document.getElementById('settingDefaultDeduction').value = Number(settings.defaultDeduction) || 0;
+
+      document.getElementById('customBaseWage').placeholder = `通常: ${Number(settings.hourlyWage).toLocaleString()}円`;
+      document.getElementById('customBothMult').placeholder = formatMultiplier(settings.bothMultiplier);
     }
 
     // Render Monthly Dashboard and History
@@ -2067,7 +2416,7 @@
         const calc = calculateShift(rec);
         sumTotalPay += calc.totalPay;
         sumRegPay += applyRounding(calc.regPayExact);
-        sumPremPay += applyRounding(calc.otPayExact + calc.nightPayExact + calc.bothPayExact);
+        sumPremPay += applyRounding(calc.otPayExact + calc.nightPayExact + calc.bothPayExact + calc.rates.fixedBonus);
         sumWorkedMin += calc.workedMinutes;
         sumOtMin += calc.overtimeOnlyMin + calc.bothMin;
         sumNightMin += calc.lateNightOnlyMin + calc.bothMin;
@@ -2086,6 +2435,13 @@
         }
         if (calc.bothMin > 0) {
           tags.push(`<span class="tag tag-both">8h超+深夜 ${formatDuration(calc.bothMin)}</span>`);
+        }
+        if (calc.rates.isCustom) {
+          const specialDesc = formatCustomRatesCsv(rec.customRates);
+          const shortLabel = rec.customRates && rec.customRates.regMult !== undefined
+            ? `特別単価 ×${rec.customRates.regMult}`
+            : '特別設定';
+          tags.push(`<span class="tag tag-special" title="${escapeHtml(specialDesc)}">${escapeHtml(shortLabel)}</span>`);
         }
 
         const item = document.createElement('div');
@@ -2197,18 +2553,21 @@
       const breakMinutes = Number(document.getElementById('breakMinutes').value) || 0;
       const includeChange = document.getElementById('includeChange').checked;
       const memo = document.getElementById('memo').value.trim();
+      const customRates = collectCustomRatesFromForm();
 
       let savedRecord;
       if (editingId) {
         const idx = records.findIndex(r => r.id === editingId);
         if (idx !== -1) {
           savedRecord = { id: editingId, date, startTime, endTime, breakMinutes, includeChange, memo };
+          if (customRates) savedRecord.customRates = customRates;
           records[idx] = savedRecord;
         }
         cancelEditMode();
       } else {
         const id = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
         savedRecord = { id, date, startTime, endTime, breakMinutes, includeChange, memo };
+        if (customRates) savedRecord.customRates = customRates;
         records.push(savedRecord);
       }
 
@@ -2220,7 +2579,10 @@
       currentYear = y;
       currentMonth = m;
       document.getElementById('memo').value = '';
+      applyCustomRatesToForm(null);
+      setSpecialPanelOpen(false);
       cleanupUnusedLegacyOptions();
+      updateLivePreview();
       renderMonthlyView();
       showToast('勤務を保存しました');
     });
@@ -2235,6 +2597,8 @@
       document.getElementById('breakMinutes').value = rec.breakMinutes;
       document.getElementById('includeChange').checked = rec.includeChange !== false;
       document.getElementById('memo').value = rec.memo || '';
+      applyCustomRatesToForm(rec.customRates || null);
+      setSpecialPanelOpen(Boolean(sanitizeCustomRates(rec.customRates)));
 
       document.getElementById('formTitle').textContent = '勤務データの編集';
       document.getElementById('editingBadge').style.display = 'inline-block';
@@ -2253,7 +2617,10 @@
       document.getElementById('submitBtn').textContent = '＋ この勤務を保存する';
       document.getElementById('cancelEditBtn').style.display = 'none';
       document.getElementById('memo').value = '';
+      applyCustomRatesToForm(null);
+      setSpecialPanelOpen(false);
       cleanupUnusedLegacyOptions();
+      updateLivePreview();
     }
 
     document.getElementById('cancelEditBtn').addEventListener('click', cancelEditMode);
@@ -2371,12 +2738,62 @@
       renderMonthlyView();
     });
 
+    // Collapsible special rates controls
+    document.getElementById('toggleSpecialRatesBtn').addEventListener('click', () => {
+      const isOpen = document.getElementById('specialRatesPanel').classList.contains('open');
+      setSpecialPanelOpen(!isOpen);
+    });
+
+    document.getElementById('presetSpecialMul30').addEventListener('click', () => {
+      const bothBase = normalizeBothMultiplier(settings.bothMultiplier);
+      document.getElementById('customRegMult').value = '1.3';
+      document.getElementById('customOtMult').value = '1.625';
+      document.getElementById('customNightMult').value = '1.625';
+      document.getElementById('customBothMult').value = String(Number((1.3 * bothBase).toFixed(4)));
+      updateLivePreview();
+    });
+
+    document.getElementById('presetSpecialAdd30').addEventListener('click', () => {
+      const bothBase = normalizeBothMultiplier(settings.bothMultiplier);
+      document.getElementById('customRegMult').value = '1.3';
+      document.getElementById('customOtMult').value = '1.55';
+      document.getElementById('customNightMult').value = '1.55';
+      document.getElementById('customBothMult').value = String(Number((bothBase + 0.3).toFixed(4)));
+      updateLivePreview();
+    });
+
+    document.getElementById('resetSpecialRatesBtn').addEventListener('click', () => {
+      applyCustomRatesToForm(null);
+      updateLivePreview();
+    });
+
+    ['customBaseWage', 'customMaxMult', 'customRegMult', 'customOtMult', 'customNightMult', 'customBothMult', 'customFixedBonus'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', updateLivePreview);
+      el.addEventListener('change', updateLivePreview);
+    });
+
+    // Modal open/close helpers (with body scroll lock)
+    function syncBodyModalLock() {
+      document.body.classList.toggle('modal-open', Boolean(document.querySelector('.modal-backdrop.open')));
+    }
+
+    function openModal(el) {
+      el.classList.add('open');
+      syncBodyModalLock();
+    }
+
+    function closeModal(el) {
+      el.classList.remove('open');
+      syncBodyModalLock();
+    }
+
     // Settings Modal
     const modal = document.getElementById('settingsModal');
-    document.getElementById('openSettingsBtn').addEventListener('click', () => modal.classList.add('open'));
-    document.getElementById('closeSettingsBtn').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('openSettingsBtn').addEventListener('click', () => openModal(modal));
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => closeModal(modal));
     modal.addEventListener('click', e => {
-      if (e.target === modal) modal.classList.remove('open');
+      if (e.target === modal) closeModal(modal);
     });
 
     // Both-multiplier quick chips & input sync
@@ -2405,7 +2822,7 @@
       renderHeaderAndSettings();
       updateLivePreview();
       renderMonthlyView();
-      modal.classList.remove('open');
+      closeModal(modal);
     });
 
     // Export CSV for current month
@@ -2420,7 +2837,7 @@
         return;
       }
 
-      const header = ['日付', 'シフト出勤', 'シフト退勤', '更衣込開始', '更衣込終了', '休憩(分)', '実働(分)', '通常(分)', '8h超のみ(分)', '深夜のみ(分)', '8h超+深夜(分)', '日給(円)', 'メモ'];
+      const header = ['日付', 'シフト出勤', 'シフト退勤', '更衣込開始', '更衣込終了', '休憩(分)', '実働(分)', '通常(分)', '8h超のみ(分)', '深夜のみ(分)', '8h超+深夜(分)', '日給(円)', 'メモ', '特別設定'];
       const rows = monthRecords.map(r => {
         const c = calculateShift(r);
         return [
@@ -2436,7 +2853,8 @@
           c.lateNightOnlyMin,
           c.bothMin,
           c.totalPay,
-          `"${(r.memo || '').replace(/"/g, '""')}"`
+          `"${(r.memo || '').replace(/"/g, '""')}"`,
+          `"${formatCustomRatesCsv(r.customRates).replace(/"/g, '""')}"`
         ].join(',');
       });
 
@@ -2495,7 +2913,7 @@
           renderMonthlyView();
           cloud.syncAllLocal();
           alert('データを復元しました。');
-          modal.classList.remove('open');
+          closeModal(modal);
         } catch {
           alert('JSONファイルの読み込みに失敗しました。');
         }
@@ -2712,7 +3130,7 @@
         const provider = new authMod.GoogleAuthProvider();
         try {
           await authMod.signInWithPopup(auth, provider);
-          document.getElementById('cloudModal').classList.remove('open');
+          closeModal(document.getElementById('cloudModal'));
         } catch (err) {
           if (err && err.code === 'auth/popup-blocked') {
             await authMod.signInWithRedirect(auth, provider);
@@ -2729,7 +3147,7 @@
         const pass = document.getElementById('authPassword').value;
         try {
           await authMod.signInWithEmailAndPassword(auth, email, pass);
-          document.getElementById('cloudModal').classList.remove('open');
+          closeModal(document.getElementById('cloudModal'));
         } catch (err) {
           showAuthError(err);
         }
@@ -2742,7 +3160,7 @@
         const pass = document.getElementById('authPassword').value;
         try {
           await authMod.createUserWithEmailAndPassword(auth, email, pass);
-          document.getElementById('cloudModal').classList.remove('open');
+          closeModal(document.getElementById('cloudModal'));
         } catch (err) {
           showAuthError(err);
         }
@@ -2780,10 +3198,10 @@
 
     // Cloud Modal open/close
     const cloudModal = document.getElementById('cloudModal');
-    document.getElementById('cloudSyncBtn').addEventListener('click', () => cloudModal.classList.add('open'));
-    document.getElementById('closeCloudBtn').addEventListener('click', () => cloudModal.classList.remove('open'));
+    document.getElementById('cloudSyncBtn').addEventListener('click', () => openModal(cloudModal));
+    document.getElementById('closeCloudBtn').addEventListener('click', () => closeModal(cloudModal));
     cloudModal.addEventListener('click', e => {
-      if (e.target === cloudModal) cloudModal.classList.remove('open');
+      if (e.target === cloudModal) closeModal(cloudModal);
     });
 
     // Register Service Worker for PWA
